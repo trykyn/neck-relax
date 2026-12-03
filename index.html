@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>목 풀기</title>
+<meta name="theme-color" content="#f3f0ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="목 풀기">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root {
+  --bg: #f3f0ea; --ink: #23262a; --mute: #6d6f72; --line: #dcd6cc; --card: #fbfaf7;
+  --ac: #3d6b64; --ac-soft: rgba(61, 107, 100, .14); --warn: #9a4a3a;
+  --sans: Pretendard Variable, Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141716; --ink: #e8e5df; --mute: #979a98; --line: #2b302e; --card: #1b1f1e; --ac: #86b3a9; --ac-soft: rgba(134, 179, 169, .16); --warn: #d88b78; }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.5; }
+body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 20px 20px 48px; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* 홈 */
+header.top { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 0 18px; }
+header.top h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+header.top .date { color: var(--mute); font-size: 14px; }
+.sec { font-size: 13px; color: var(--mute); font-weight: 600; letter-spacing: .02em; margin: 28px 0 8px; }
+.list { border-top: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 16px 2px; border-bottom: 1px solid var(--line); }
+.row .t { flex: 1; min-width: 0; }
+.row .t b { display: block; font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
+.row .t span { color: var(--mute); font-size: 14px; }
+.row .st { font-size: 14px; color: var(--mute); text-align: right; }
+.row .st.done { color: var(--ac); font-weight: 600; }
+.chev { width: 9px; height: 9px; border-right: 1.6px solid var(--mute); border-top: 1.6px solid var(--mute); transform: rotate(45deg); flex: none; }
+
+.grid { display: grid; grid-template-columns: 34px repeat(14, 1fr); gap: 4px 3px; align-items: center; font-size: 11px; color: var(--mute); }
+.grid .c { aspect-ratio: 1; border: 1.4px solid var(--line); border-radius: 3px; }
+.grid .c.part { border-color: var(--ac); background: linear-gradient(to top, var(--ac-soft) 50%, transparent 50%); }
+.grid .c.full { background: var(--ac); border-color: var(--ac); }
+.grid .c.today { outline: 1.4px solid var(--ink); outline-offset: 1px; }
+.grid .d { text-align: center; }
+.streak { margin-top: 12px; font-size: 14px; color: var(--mute); }
+.streak b { color: var(--ink); }
+
+.hist { font-size: 14px; }
+.hist .h { display: grid; grid-template-columns: 74px 40px 1fr auto; gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--line); align-items: baseline; }
+.hist .h .m { color: var(--mute); }
+.hist .h .p { text-align: right; }
+.empty { color: var(--mute); font-size: 14px; padding: 12px 2px; }
+
+details.safe { margin-top: 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+details.safe summary { padding: 14px 2px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; }
+details.safe summary::-webkit-details-marker { display: none; }
+details.safe ul { margin: 0 0 14px; padding-left: 18px; color: var(--mute); font-size: 14px; }
+details.safe li { margin: 4px 0; }
+.settings { margin-top: 8px; }
+.tg { display: flex; justify-content: space-between; align-items: center; padding: 13px 2px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; }
+.sw { width: 44px; height: 26px; border-radius: 13px; background: var(--line); position: relative; transition: background .2s; flex: none; }
+.sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.sw.on { background: var(--ac); }
+.sw.on::after { transform: translateX(18px); }
+
+/* 미리보기 */
+.back { display: inline-flex; align-items: center; gap: 8px; color: var(--mute); padding: 10px 0; font-size: 15px; }
+.back i { width: 9px; height: 9px; border-left: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg); }
+h2.pt { font-size: 28px; margin: 6px 0 2px; letter-spacing: -.02em; }
+.pv-sub { color: var(--mute); margin: 0 0 18px; }
+.steps { border-top: 1px solid var(--line); counter-reset: s; }
+.steps .s { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+.steps .s::before { counter-increment: s; content: counter(s); color: var(--mute); font-variant-numeric: tabular-nums; font-size: 14px; padding-top: 2px; }
+.steps .s b { font-weight: 600; }
+.steps .s small { display: block; color: var(--mute); font-size: 13px; }
+.steps .s .du { color: var(--mute); font-size: 14px; }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 18px; }
+.tools span { font-size: 13px; border: 1px solid var(--line); border-radius: 4px; padding: 2px 8px; color: var(--mute); }
+.primary { display: block; width: 100%; background: var(--ac); color: #fff; font-weight: 650; font-size: 18px; padding: 16px; border-radius: 12px; margin-top: 22px; }
+@media (prefers-color-scheme: dark) { .primary { color: #10201d; } }
+.ghost { display: block; width: 100%; padding: 14px; color: var(--mute); margin-top: 6px; }
+
+/* 시작 전·후 점수 */
+.rate h3 { font-size: 21px; margin: 18px 0 4px; letter-spacing: -.01em; }
+.rate p { color: var(--mute); margin: 0 0 16px; font-size: 14px; }
+.scale { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+.scale button { aspect-ratio: 1 / 1.3; border: 1px solid var(--line); border-radius: 6px; font-variant-numeric: tabular-nums; font-size: 15px; }
+.scale button.sel { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.scale-l { display: flex; justify-content: space-between; font-size: 12px; color: var(--mute); margin-top: 6px; }
+
+/* 플레이어: 누워서 보기 좋게 항상 어두운 화면 */
+.player { position: fixed; inset: 0; background: #121514; color: #e9e6e0; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 10px) 20px calc(env(safe-area-inset-bottom) + 16px); z-index: 10; --ac: #8fbcb1; --line: #2a302e; --mute: #8e9290; }
+.player .bar { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; display: flex; gap: 2px; }
+.player .bar i { display: block; height: 100%; background: #2f3734; position: relative; overflow: hidden; }
+.player .bar i b { position: absolute; inset: 0 auto 0 0; background: var(--ac); }
+.player .meta { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: var(--mute); font-size: 14px; }
+.player .x { padding: 6px 0 6px 12px; color: var(--mute); }
+.player .main { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 560px; width: 100%; margin: 0 auto; min-height: 0; }
+.player .tool { font-size: 14px; color: var(--ac); font-weight: 600; }
+.player h2 { font-size: 30px; margin: 2px 0 0; letter-spacing: -.02em; line-height: 1.25; }
+.player .area { color: var(--mute); font-size: 15px; }
+.player .figbox { margin: 14px 0 6px; position: relative; }
+.player .roll { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; font-size: 15px; color: var(--mute); }
+.player .roll span { transition: color .25s, opacity .25s; opacity: .35; }
+.player .roll span.on { color: var(--ac); opacity: 1; font-weight: 650; }
+.player .cue { min-height: 3.2em; font-size: 18px; line-height: 1.45; margin: 4px 0 10px; }
+.player ul.how { margin: 0; padding-left: 18px; color: var(--mute); font-size: 14px; }
+.player .time { font-size: 64px; font-weight: 300; letter-spacing: -.03em; text-align: center; margin: 8px 0 4px; }
+.player .tot { text-align: center; color: var(--mute); font-size: 13px; }
+.player .ctl { display: flex; justify-content: center; align-items: center; gap: 30px; margin-top: 14px; }
+.player .ctl button { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: #e9e6e0; }
+.player .ctl .pp { width: 74px; height: 74px; background: var(--ac); color: #10201d; }
+.player .ctl svg { width: 26px; height: 26px; fill: currentColor; }
+.player .ctl .pp svg { width: 30px; height: 30px; }
+.player .plus { display: block; margin: 8px auto 0; color: var(--mute); font-size: 14px; padding: 6px 12px; }
+.player.paused .time { opacity: .5; }
+
+/* 그림 */
+.fig { width: 100%; height: auto; display: block; }
+.fig .body { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.fig .thin { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; opacity: .45; }
+.fig .floor { stroke: currentColor; stroke-width: 1; opacity: .25; }
+.fig .tool { fill: color-mix(in srgb, currentColor 10%, transparent); stroke: currentColor; stroke-width: 1.4; opacity: .9; }
+.fig .zone { fill: var(--ac); opacity: .32; }
+.fig .zone-l { fill: none; stroke: var(--ac); stroke-width: 10; stroke-linecap: round; opacity: .3; }
+.fig .v { fill: currentColor; opacity: .35; }
+.fig .v.on { fill: var(--ac); opacity: 1; }
+.fig .hand { fill: var(--bg); stroke: currentColor; stroke-width: 1.6; }
+.player .fig .hand { fill: #121514; }
+.pv-fig { color: var(--ink); margin: 6px 0 18px; }
+
+.done-scr .big { font-size: 44px; font-weight: 300; letter-spacing: -.02em; margin: 10px 0 0; }
+.done-scr .skips { color: var(--mute); font-size: 14px; margin-top: 6px; }
+.note { color: var(--mute); font-size: 14px; margin: 0 0 10px; }
+.note.warn { color: var(--warn); }
+.sbtn { border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-weight: 600; background: var(--card); }
+.lnk { color: var(--ac); font-weight: 600; padding: 4px 0 4px 12px; }
+.hrow { display: flex; gap: 8px; margin-bottom: 8px; }
+.hrow input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); text-transform: uppercase; }
+.coin-got { display: flex; gap: 14px; align-items: center; margin-top: 22px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.coin-got svg { width: 34px; height: 34px; flex: none; fill: none; stroke: #c99a2e; stroke-width: 1.8; }
+.coin-got b { display: block; font-weight: 650; }
+.coin-got span { color: var(--mute); font-size: 14px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="firebase-config.js"></script>
+<script src="routines.js"></script>
+<script src="figure.js"></script>
+<script>
+const KEY = 'neck-relax:v1';
+const S = Object.assign({ log: {}, set: { voice: true, rhythm: true } }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const $ = (s) => document.querySelector(s);
+const app = $('#app');
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const dkey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const totalOf = (r) => ROUTINES[r].steps.reduce((a, id) => a + STEPS[id].dur, 0);
+const DONE = 0.9; // 90% 이상 하면 제대로 한 것
+
+// ---------- 소리 ----------
+let AC = null;
+function audio() {
+  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(freq, dur = 0.5, vol = 0.18, delay = 0) {
+  try {
+    const a = audio(), t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (e) {}
+}
+const chime = () => { tone(660, 1.2, 0.16); tone(990, 1.4, 0.08, 0.12); };
+const endChime = () => { tone(523, 1.4, 0.15); tone(659, 1.4, 0.12, 0.25); tone(784, 1.8, 0.12, 0.5); };
+let voiceKo = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter(v => v.lang && v.lang.replace('_', '-').startsWith('ko'));
+  voiceKo = vs.find(v => /yuna|유나|sora|google/i.test(v.name)) || vs[0] || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text) {
+  if (!S.set.voice || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ko-KR'; u.rate = 0.92; u.pitch = 1; if (voiceKo) u.voice = voiceKo;
+  speechSynthesis.speak(u);
+}
+
+// 화면 켜두기
+let wake = null;
+async function keepAwake(on) {
+  try {
+    if (on && 'wakeLock' in navigator && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); }
+    if (!on && wake) { await wake.release(); wake = null; }
+  } catch (e) {}
+}
+
+// ---------- 기록 ----------
+function rec(r, d = dkey()) { return (S.log[d] || {})[r]; }
+function status(r, d) { const x = rec(r, d); if (!x) return 0; return x.pct >= DONE ? 2 : 1; }
+function streak() {
+  // 아침·저녁 둘 다 제대로 한 날이 며칠 이어졌는지 (오늘이 아직 안 끝났으면 어제부터)
+  let n = 0; const d = new Date();
+  const both = (k) => status('am', k) === 2 && status('pm', k) === 2;
+  if (!both(dkey(d))) d.setDate(d.getDate() - 1);
+  while (both(dkey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+// ---------- 홈 ----------
+function home() {
+  stopPlayer();
+  const now = new Date(), today = dkey(now);
+  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(now); d.setDate(d.getDate() - 13 + i); return d; });
+  const cell = (r, d) => { const s = status(r, dkey(d)); return `<div class="c${s === 2 ? ' full' : s === 1 ? ' part' : ''}${dkey(d) === today ? ' today' : ''}"></div>`; };
+  const row = (r) => {
+    const R = ROUTINES[r], x = rec(r);
+    const st = !x ? '아직' : x.pct >= DONE ? `${x.at} 완료` : `${Math.round(x.pct * 100)}%만 했어요`;
+    return `<button class="row" data-go="${r}"><div class="t"><b>${R.name} ${R.mins}분</b><span>${R.note}</span></div><div class="st${x && x.pct >= DONE ? ' done' : ''}">${st}</div><i class="chev"></i></button>`;
+  };
+  const hist = Object.keys(S.log).sort().reverse().flatMap(d => ['pm', 'am'].filter(r => S.log[d][r]).map(r => [d, r, S.log[d][r]])).slice(0, 10);
+  const days14both = days.filter(d => status('am', dkey(d)) === 2 && status('pm', dkey(d)) === 2).length;
+  const sk = streak();
+  app.innerHTML = `<div class="wrap">
+    <header class="top"><h1>목 풀기</h1><span class="date">${now.getMonth() + 1}월 ${now.getDate()}일 ${WD[now.getDay()]}요일</span></header>
+    <div class="list">${row('am')}${row('pm')}</div>
+
+    <div class="sec">최근 2주</div>
+    <div class="grid">
+      <span></span>${days.map(d => `<span class="d">${d.getDate()}</span>`).join('')}
+      <span>아침</span>${days.map(d => cell('am', d)).join('')}
+      <span>저녁</span>${days.map(d => cell('pm', d)).join('')}
+    </div>
+    <div class="streak">${sk ? `아침·저녁 모두 <b>${sk}일째</b> 이어가는 중` : '아침·저녁 둘 다 끝까지 하면 칸이 채워지고 포켓몬 방 코인 1개'} · 2주 중 ${days14both}일</div>
+
+    <div class="sec">뻐근함 기록 (0–10, 시작 → 끝)</div>
+    <div class="hist">${hist.length ? hist.map(([d, r, x]) => {
+      const dd = new Date(d + 'T00:00');
+      const pr = x.before != null ? `${x.before}${x.after != null ? ' → ' + x.after : ''}` : '';
+      return `<div class="h"><span class="m">${dd.getMonth() + 1}/${dd.getDate()} ${WD[dd.getDay()]}</span><span>${ROUTINES[r].name}</span><span class="m num">${mmss(x.sec)} · ${Math.round(x.pct * 100)}%</span><span class="p num">${pr}</span></div>`;
+    }).join('') : '<div class="empty">아직 기록이 없어요.</div>'}</div>
+
+    <details class="safe"><summary>안전하게 하려면 <i class="chev" style="transform:rotate(135deg)"></i></summary><ul>
+      <li>시원하게 아픈 정도(10점 중 3–5)까지만. 찌릿한 저림, 어지러움, 두통이 오면 바로 멈추기.</li>
+      <li>목 앞과 옆, 맥이 뛰는 곳에는 도구를 대지 않기.</li>
+      <li>처음엔 수건을 덮고, 세면 높이를 낮추기. 한 점을 1–2분 넘게 누르지 않기.</li>
+      <li>뼈를 직접 세게 누르기보다 옆 근육이 시원한 자리를 찾기.</li>
+      <li>통증이 계속 심해지거나 팔로 저림이 내려가면 진료 먼저.</li>
+    </ul></details>
+
+    <div class="sec">설정</div>
+    <div class="settings list">
+      <button class="tg" data-set="voice"><span>목소리 안내</span><i class="sw${S.set.voice ? ' on' : ''}"></i></button>
+      <button class="tg" data-set="rhythm"><span>좌우 굴리기 박자 소리</span><i class="sw${S.set.rhythm ? ' on' : ''}"></i></button>
+    </div>
+    <div class="sec">포켓몬 방 코인</div>
+    <p class="note">아침·저녁 칸을 둘 다 채운 날, 우리가족 앱 엄마 포켓몬 방에 코인 1개가 들어가요.</p>
+    <div id="link" class="link"></div>
+  </div>`;
+  refreshLink();
+  app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => preview(b.dataset.go));
+  app.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { S.set[b.dataset.set] = !S.set[b.dataset.set]; save(); b.querySelector('.sw').classList.toggle('on'); });
+  scrollTo(0, 0);
+}
+
+// ---------- 미리보기 ----------
+function preview(r) {
+  const R = ROUTINES[r];
+  const tools = [...new Set(R.steps.map(id => STEPS[id].tool).flatMap(t => t === 'combo' ? ['dana', 'wave'] : t === 'none' ? [] : [t]))];
+  app.innerHTML = `<div class="wrap">
+    <button class="back" id="bk"><i></i>처음으로</button>
+    <h2 class="pt">${R.name} ${R.mins}분</h2>
+    <p class="pv-sub">${R.note}</p>
+    <div class="tools">${tools.map(t => `<span>${TOOLS[t]}</span>`).join('')}<span>수건</span></div>
+    ${r === 'pm' ? '<p class="pv-sub" style="margin-top:-6px">도깨비손을 파우치에 넣어 전자레인지에 1분 데워두면 더 노곤하게 풀려요.</p>' : ''}
+    <div class="steps">${R.steps.map(id => { const s = STEPS[id]; return `<div class="s"><div><b>${s.title}</b><small>${TOOLS[s.tool]} · ${s.area}</small></div><span class="du num">${mmss(s.dur)}</span></div>`; }).join('')}</div>
+    <button class="primary" id="go">시작하기</button>
+    <p class="pv-sub" style="text-align:center;margin-top:10px;font-size:13px">휴대폰을 옆에 두고 누우세요. 목소리로 안내해요.</p>
+  </div>`;
+  $('#bk').onclick = home;
+  $('#go').onclick = () => { audio(); if (S.set.voice && 'speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } rate(r, 'before'); };
+  scrollTo(0, 0);
+}
+
+// ---------- 뻐근함 점수 ----------
+function rate(r, when, after) {
+  const q = when === 'before' ? '지금 목·어깨가 얼마나 뻐근해요?' : '지금은 어때요?';
+  app.innerHTML = `<div class="wrap rate">
+    ${when === 'before' ? '<button class="back" id="bk"><i></i>뒤로</button>' : ''}
+    <h3>${q}</h3><p>나중에 기록에서 비교해 볼 수 있어요.</p>
+    <div class="scale">${Array.from({ length: 11 }, (_, i) => `<button data-v="${i}">${i}</button>`).join('')}</div>
+    <div class="scale-l"><span>하나도 안 뻐근</span><span>아주 심함</span></div>
+    <button class="ghost" id="skip">건너뛰기</button>
+  </div>`;
+  if (when === 'before') $('#bk').onclick = () => preview(r);
+  const go = (v) => when === 'before' ? play(r, v) : after(v);
+  app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { b.classList.add('sel'); setTimeout(() => go(+b.dataset.v), 180); });
+  $('#skip').onclick = () => go(null);
+}
+
+// ---------- 플레이어 ----------
+let P = null; // { r, i, el(현재 단계 경과초), played[], paused, last, fired:Set, timer, before, extra }
+function stopPlayer() {
+  if (!P) return;
+  clearInterval(P.timer); P = null;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  keepAwake(false);
+}
+function play(r, before) {
+  const ids = ROUTINES[r].steps;
+  P = { r, ids, i: 0, el: 0, played: ids.map(() => 0), durs: ids.map(id => STEPS[id].dur), paused: false, last: performance.now(), fired: new Set(), before, rollSide: -1, startedAt: Date.now() };
+  app.innerHTML = `<div class="player" id="pl">
+    <div class="bar">${ids.map((id, k) => `<i style="flex:${STEPS[id].dur}"><b id="b${k}" style="width:0"></b></i>`).join('')}</div>
+    <div class="meta"><span id="cnt" class="num"></span><button class="x" id="quit">그만하기</button></div>
+    <div class="main">
+      <div class="tool" id="tl"></div>
+      <h2 id="ttl"></h2>
+      <div class="area" id="ar"></div>
+      <div class="figbox"><div class="roll" id="roll" hidden><span id="rl">← 왼쪽</span><span id="rr">오른쪽 →</span></div><div id="fig"></div></div>
+      <div class="cue" id="cue"></div>
+      <ul class="how" id="how"></ul>
+    </div>
+    <div class="time num" id="tm"></div>
+    <div class="tot num" id="tot"></div>
+    <div class="ctl">
+      <button id="prev" aria-label="이전 단계"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="pp" id="pp" aria-label="일시정지"><svg viewBox="0 0 24 24" id="ppi"></svg></button>
+      <button id="next" aria-label="다음 단계"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <button class="plus" id="plus">+30초 더</button>
+  </div>`;
+  $('#quit').onclick = () => { if (confirm('여기서 그만할까요? 한 만큼은 기록돼요.')) finish(); };
+  $('#pp').onclick = () => { P.paused = !P.paused; if (P.paused && 'speechSynthesis' in window) speechSynthesis.cancel(); drawPP(); };
+  $('#next').onclick = () => goStep(P.i + 1);
+  $('#prev').onclick = () => goStep(P.el > 5 ? P.i : P.i - 1);
+  $('#plus').onclick = () => { P.durs[P.i] += 30; render(true); };
+  keepAwake(true);
+  goStep(0);
+  P.timer = setInterval(tick, 200);
+}
+const PAUSE_I = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>', PLAY_I = '<path d="M7 4v16l13-8z"/>';
+function drawPP() { $('#ppi').innerHTML = P.paused ? PLAY_I : PAUSE_I; $('#pl').classList.toggle('paused', P.paused); $('#pp').setAttribute('aria-label', P.paused ? '계속' : '일시정지'); }
+function goStep(i) {
+  if (i < 0) i = 0;
+  if (i >= P.ids.length) return finish();
+  P.i = i; P.el = 0; P.fired = new Set(); P.rollSide = -1; P.side = 'L'; P.vert = 0;
+  chime();
+  render(true);
+  drawPP();
+}
+function curCues() { return stepCues(STEPS[P.ids[P.i]]); }
+function tick() {
+  if (!P) return;
+  const now = performance.now(), dt = Math.min(1, (now - P.last) / 1000); P.last = now;
+  if (P.paused) return;
+  P.el += dt; P.played[P.i] = Math.max(P.played[P.i], Math.min(P.el, P.durs[P.i]));
+  if (P.el >= P.durs[P.i]) return goStep(P.i + 1);
+  render(false);
+}
+function render(full) {
+  const step = STEPS[P.ids[P.i]], cues = curCues();
+  // 지난 안내 중 가장 최근 것 (말하기는 새로 지난 것만)
+  let cur = null;
+  cues.forEach((c, k) => {
+    if (P.el + 0.05 >= c.t) {
+      cur = c;
+      if (c.side) P.side = c.side;
+      if (c.vert != null) P.vert = c.vert;
+      if (!P.fired.has(k)) {
+        P.fired.add(k);
+        // 화면이 꺼졌다 켜져서 여러 개가 한꺼번에 지나갔으면 마지막 것만 말함
+        const nextC = cues[k + 1];
+        if (!nextC || P.el < nextC.t) { if (k > 0) tone(784, 0.6, 0.08); say(c.say); full = true; }
+      }
+    }
+  });
+  if (full) {
+    $('#tl').textContent = TOOLS[step.tool];
+    $('#ttl').textContent = step.title;
+    $('#ar').textContent = step.area;
+    $('#how').innerHTML = step.how.map(h => `<li>${esc(h)}</li>`).join('');
+    $('#fig').innerHTML = figureSvg(step, { side: P.side, vert: P.vert });
+    $('#cue').textContent = cur ? cur.say : '';
+    $('#roll').hidden = !step.roll;
+  }
+  // 좌우 굴리기 박자
+  if (step.roll) {
+    const side = Math.floor(P.el / step.roll) % 2;
+    if (side !== P.rollSide) {
+      P.rollSide = side;
+      $('#rl').classList.toggle('on', side === 0); $('#rr').classList.toggle('on', side === 1);
+      if (S.set.rhythm && P.el > 1.5) tone(side === 0 ? 440 : 523, 0.35, 0.07);
+    }
+  }
+  const left = P.durs[P.i] - P.el;
+  $('#tm').textContent = mmss(left);
+  const total = P.durs.reduce((a, b) => a + b, 0);
+  const passed = P.durs.slice(0, P.i).reduce((a, b) => a + b, 0) + P.el;
+  $('#tot').textContent = `전체 ${mmss(passed)} / ${mmss(total)}`;
+  $('#cnt').textContent = `${P.i + 1} / ${P.ids.length}`;
+  P.ids.forEach((_, k) => { const b = $('#b' + k); if (b) b.style.width = (k < P.i ? 100 : k > P.i ? 0 : Math.min(100, P.el / P.durs[k] * 100)) + '%'; });
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && P) { P.last = performance.now(); keepAwake(true); } });
+
+function finish() {
+  const r = P.r, ids = P.ids;
+  const planned = ids.reduce((a, id) => a + STEPS[id].dur, 0);
+  const sec = Math.round(P.played.reduce((a, b) => a + b, 0));
+  const pct = Math.min(1, P.played.reduce((a, p, k) => a + Math.min(p, STEPS[ids[k]].dur), 0) / planned);
+  const skipped = ids.filter((id, k) => P.played[k] < STEPS[id].dur * 0.6).map(id => STEPS[id].title);
+  const before = P.before;
+  stopPlayer();
+  endChime();
+  const d = dkey(), at = new Date();
+  const old = rec(r, d);
+  const entry = { at: `${at.getHours()}:${pad(at.getMinutes())}`, sec, pct: Math.round(pct * 100) / 100, before };
+  // 같은 날 두 번 하면 더 많이 한 쪽을 남김
+  if (!old || entry.pct >= old.pct) { S.log[d] = S.log[d] || {}; S.log[d][r] = entry; save(); }
+  const coin = payDay(d); // 아침·저녁 둘 다 채운 날이면 포켓몬 방 코인 1개 (하루 한 번)
+  rate(r, 'after', (after) => {
+    if (S.log[d] && S.log[d][r] === entry) { entry.after = after; save(); }
+    const good = pct >= DONE;
+    app.innerHTML = `<div class="wrap done-scr">
+      <div class="sec" style="margin-top:20px">${ROUTINES[r].name} 이완</div>
+      <div class="big num">${mmss(sec)} <span style="font-size:20px;color:var(--mute)">/ ${mmss(planned)}</span></div>
+      <p style="font-size:18px;margin:8px 0 0">${good ? '끝까지 잘 풀었어요.' : `${Math.round(pct * 100)}%만 했어요. 다음엔 조금만 더 머물러요.`}</p>
+      ${before != null && after != null ? `<p class="skips">뻐근함 ${before} → ${after}</p>` : ''}
+      ${skipped.length ? `<p class="skips">건너뛴 단계: ${skipped.map(esc).join(', ')}</p>` : ''}
+      ${coin ? `<div class="coin-got"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg><div><b>오늘 칸을 다 채웠어요</b><span>${S.house ? '엄마 포켓몬 방에 코인 1개를 넣었어요' : '코인 1개 보관 중 · 설정에서 포켓몬 방을 연결하면 들어가요'}</span></div></div>` : ''}
+      ${good && !coin && status(r === 'am' ? 'pm' : 'am', d) !== 2 ? `<p class="skips">${r === 'am' ? '저녁' : '아침'}까지 채우면 포켓몬 방 코인 1개</p>` : ''}
+      <button class="primary" id="hm">처음으로</button>
+    </div>`;
+    $('#hm').onclick = home;
+  });
+}
+
+/* ───────── 우리가족 앱 엄마 포켓몬 방 코인 (우리가족·한글 놀이와 같은 Firebase · 가족 문서) ─────────
+   아침·저녁 둘 다 90% 넘긴 날: households/{코드}.kids.mom.room.items['neck-날짜'] = 'coin'
+   + 코인 기록 room.clog['nneck-날짜'] = [때, 1, 'neck'] (our-family/poke-room.js 가 'neck' 을 '목 풀기'로 보여 줌)
+   날짜가 칸 이름이라 두 번 보내도 하루 한 개. 연결 전·인터넷 없을 때는 S.coinQ 에 모아 뒀다가 보냄.
+   ROOM_FIELD 는 our-family/stickers-shared.js 의 FS.ROOM 과 같아야 함. */
+const ROOM_FIELD = 'room', WHO = 'mom';
+S.coinQ = S.coinQ || []; S.paid = S.paid || {};
+const FB = { A: null, F: null, auth: null, db: null, user: null, err: '', loading: null };
+function payDay(d) {
+  if (S.paid[d] || status('am', d) !== 2 || status('pm', d) !== 2) return false;
+  S.paid[d] = 1;
+  const id = 'neck-' + d;
+  if (!S.coinQ.some(c => c.id === id)) S.coinQ.push({ id, at: Date.now() });
+  save(); startFirebase().then(flushCoins);
+  return true;
+}
+function startFirebase() {
+  if (FB.loading) return FB.loading;
+  if (!window.FIREBASE_CONFIG) return Promise.resolve();
+  FB.loading = (async () => {
+    try {
+      const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+      const [{ initializeApp }, A, F] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
+      const fapp = initializeApp(window.FIREBASE_CONFIG);
+      Object.assign(FB, { A, F, auth: A.getAuth(fapp), db: F.getFirestore(fapp) });
+      await new Promise(res => A.onAuthStateChanged(FB.auth, async user => {
+        FB.user = user; FB.err = '';
+        if (user && !S.house) {
+          try { const u = await F.getDoc(F.doc(FB.db, 'users', user.uid)); if (u.exists() && u.data().house) { S.house = u.data().house; save(); } }
+          catch (e) { console.warn('house', e); }
+        }
+        flushCoins(); refreshLink(); res();
+      }));
+    } catch (e) { console.warn('firebase', e); FB.err = '연결하지 못했어요. 인터넷을 확인해 주세요.'; FB.loading = null; refreshLink(); }
+  })();
+  return FB.loading;
+}
+function flushCoins() {
+  if (!FB.user || !S.house || !S.coinQ.length) return;
+  const F = FB.F, ref = F.doc(FB.db, 'households', S.house);
+  for (const c of S.coinQ.splice(0)) {
+    const P = (...p) => new F.FieldPath('kids', WHO, ROOM_FIELD, ...p);
+    F.updateDoc(ref, P('items', c.id), 'coin', P('clog', 'n' + c.id), [c.at, 1, 'neck'])
+      .then(() => refreshLink())
+      .catch(e => { console.warn('coin', e); S.coinQ.push(c); save(); refreshLink(); });
+  }
+  save();
+}
+async function joinHouse(raw) {
+  const code = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  FB.err = '';
+  try {
+    if (!code || !(await FB.F.getDoc(FB.F.doc(FB.db, 'households', code))).exists()) { FB.err = '가족 코드를 찾지 못했어요'; return refreshLink(); }
+    await FB.F.setDoc(FB.F.doc(FB.db, 'users', FB.user.uid), { house: code }, { merge: true });
+    S.house = code; save(); flushCoins();
+  } catch (e) { console.warn(e); FB.err = '가족 코드를 찾지 못했어요'; }
+  refreshLink();
+}
+function refreshLink() {
+  const box = $('#link'); if (!box) return;
+  const err = FB.err ? `<p class="note warn">${esc(FB.err)}</p>` : '';
+  const wait = S.coinQ.length ? `<p class="note">보낼 코인 ${S.coinQ.length}개 기다리는 중</p>` : '';
+  if (!FB.auth) {
+    box.innerHTML = `${wait}<button class="sbtn" id="gload">포켓몬 방 연결하기</button>${err}`;
+    $('#gload').onclick = () => { box.innerHTML = '<p class="note">불러오는 중…</p>'; startFirebase(); };
+    return;
+  }
+  if (!FB.user) {
+    box.innerHTML = `${wait}<button class="sbtn" id="gsign">구글로 로그인</button>${err}`;
+    $('#gsign').onclick = () => FB.A.signInWithPopup(FB.auth, new FB.A.GoogleAuthProvider())
+      .catch(e => { if (!/popup-closed|cancelled-popup/.test(String(e && e.code))) { FB.err = '로그인하지 못했어요'; refreshLink(); } });
+    return;
+  }
+  if (!S.house) {
+    box.innerHTML = `<p class="note">우리가족 앱 설정에 있는 가족 코드를 넣어 주세요.</p>
+      <div class="hrow"><input id="hcode" placeholder="가족 코드" autocapitalize="characters"><button class="sbtn" id="hjoin">연결</button></div>${wait}${err}`;
+    $('#hjoin').onclick = () => joinHouse($('#hcode').value);
+    return;
+  }
+  box.innerHTML = `<div class="tg"><span>연결됨 · 가족 코드 ${esc(S.house)}</span><button class="lnk" id="gout">끊기</button></div>${wait}${err}`;
+  $('#gout').onclick = async () => { if (!confirm('연결을 끊을까요? 그 뒤로는 코인이 방에 바로 들어가지 않아요.')) return; S.house = null; save(); await FB.A.signOut(FB.auth); refreshLink(); };
+}
+
+home();
+if (S.house || S.coinQ.length) startFirebase();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+</script>
+</body>
+</html>
