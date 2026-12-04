@@ -12,7 +12,11 @@ const quad = (p0, p1, p2, t) => { const u = 1 - t; return [0, 1].map(k => u * u 
 
 // ── 몸 모양 (기본: 바닥에 그냥 누운 자세)
 const NECK_PIVOT = [129, 118];   // 머리를 들 때 도는 점 (목 아래쪽 가운데)
-const HIP_PIVOT = [250, 138];    // 상체를 들 때 도는 점 (엉덩이)
+// 몸(상체·팔·다리)은 목 아래 바닥점(131, 139)을 기준으로 BS배 — 얼굴에 비해 몸이 커 보이지 않게
+const BS = 0.86, BO = [131, 139];
+const bsP = p => [BO[0] + BS * (p[0] - BO[0]), BO[1] + BS * (p[1] - BO[1])];
+const BST = `translate(${f1(BO[0] * (1 - BS))} ${f1(BO[1] * (1 - BS))}) scale(${BS})`;
+const HIP_PIVOT = bsP([250, 138]);    // 상체를 들 때 도는 점 (엉덩이)
 // 뒤통수 → 얼굴 → 목 앞 (얼굴은 위를 봄)
 const HEAD_D = 'M74,132 C62,141 36,141 24,126 C12,111 13,88 30,75 C40,67 52,64 62,64 C66,64 69,65 71,66 C74,62 76,58 78,56 Q82,53 83,58 L83,62 Q85,63 87,63 Q90,62 91,65 Q93,66 92,68 Q94,69 94,71 Q95,73 98,73 Q103,73 104,78 C105,84 106,88 110,91 C118,95 124,97 131,99';
 const NECK_BACK = [[74, 132], [96, 118], [112, 128]];     // 목 뒤 곡선 (2차) 1
@@ -21,7 +25,7 @@ const HEAD_FILL = HEAD_D + ' L131,139 Q120,134 112,128 Q96,118 74,132Z';
 const HEAD_LINE = HEAD_D + ' M131,139 Q120,134 112,128 Q96,118 74,132';
 const SKULL = [...cub([74, 132], [62, 141], [36, 141], [24, 126], 10), ...cub([24, 126], [12, 111], [13, 88], [30, 75], 6)];
 const HAIRLINE = [80, 128];
-const HS = 0.85, HC = [128, 120];
+const HS = 1, HC = [128, 120];
 const hs = p => [HC[0] + HS * (p[0] - HC[0]), HC[1] + HS * (p[1] - HC[1])];
 const HEAD_T = `translate(${HC[0] * (1 - HS)} ${HC[1] * (1 - HS)}) scale(${HS})`;  // 머리카락 경계 (뒤통수 아래 오목한 곳)
 // 목뼈 1~7번 (목 뒤 곡선에서 몸 안쪽으로)
@@ -31,7 +35,7 @@ const VPOS = (() => {
 })();
 const TORSO_FILL = 'M131,102 C152,95 180,93 202,99 C216,103 228,109 242,115 C252,119 256,128 252,135 C250,139 244,140 238,140 L131,136Z';
 const TORSO_LINE = 'M131,102 C152,95 180,93 202,99 C216,103 228,109 242,115 M252,124 C255,130 251,138 244,140 L131,136.5';
-const BACK_PT = x => [x, 139.2];
+const BACK_PT = x => bsP([x, 139.2]);
 
 const limb = (d, w) => `<path class="lo" d="${d}" stroke-width="${w + 3}"/><path class="li" d="${d}" stroke-width="${w}"/>`;
 const ARM_SIDE = limb('M142,114 L184,131 L224,132', 8) + '<ellipse class="li-f" cx="229" cy="131.5" rx="5.5" ry="4"/>';
@@ -144,12 +148,12 @@ function lieFigure(step, o) {
   return `
     <line class="floor" x1="0" y1="${FLOOR}" x2="360" y2="${FLOOR}"/>
     ${tools}
-    ${LEG}
-    <g transform="${bT}">
+    <g transform="${BST}">${LEG}</g>
+    <g transform="${bT}"><g transform="${BST}">
       <path class="fill" d="${TORSO_FILL}"/><path class="body" d="${TORSO_LINE}"/>
       ${bz}
       ${step.arms === 'cross' ? ARM_CROSS : ARM_SIDE}
-    </g>
+    </g></g>
     <g transform="${hT} ${HEAD_T}">
       <path class="fill" d="${HEAD_FILL}"/>
       <path class="hair" d="M30,75 C20,84 15,98 17,112 C19,124 28,134 42,139 C30,128 25,114 27,100 C28,90 31,82 36,76Z"/>
@@ -247,7 +251,7 @@ function figureSvg(step, o = {}) {
   const sit = step.pose === 'sit';
   const sc = sit ? null : sceneOf(step, o);
   const neckCrop = !sit && !!(sc.head || (sc.body && sc.body.x < 135));
-  const vb = sit ? '30 -30 300 206' : neckCrop ? '4 50 200 108' : '0 40 360 118';
+  const vb = sit ? '30 -30 300 206' : neckCrop ? '-2 32 202 124' : '0 38 330 116';
   const inner = sit ? sitFigure(step, o) : lieFigure(step, o);
   return `<svg class="fig${neckCrop ? ' zoom' : ''}" viewBox="${vb}" role="img" aria-label="${step.title} 자세 그림">${inner}</svg>`;
 }
