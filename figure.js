@@ -38,35 +38,41 @@ const ARM_SIDE = limb('M142,114 L184,131 L224,132', 8) + '<ellipse class="li-f" 
 const ARM_CROSS = limb('M140,110 L164,82 L136,96', 8) + '<ellipse class="li-f" cx="133" cy="98" rx="5" ry="4"/>';
 const LEG = limb('M244,124 L292,82 L320,128', 18) + '<path class="lo" d="M316,134 L344,138" stroke-width="10"/><path class="li" d="M316,134 L344,138" stroke-width="7"/>';
 
-// ── 도구 (옆에서 본 단면 + 살짝 비스듬히 보이는 안쪽 면). top = 몸에 닿는 높이
+// ── 도구: 몸과 직각(가로)으로 놓아서 옆에서는 단면이 보임. top = 몸에 닿는 높이. 단위 1 ≈ 0.3 cm (공식 크기 기준)
 const DEPTH = [7, -5];
+// 웨이브 베개 스페셜 8구: 폭 13.5 · 높이 6.2 cm 아치 (편백 나이테)
 function toolWave(x, top) {
-  const w = 12, d = DEPTH;
-  return `<g class="tl"><path class="tool back" d="M${f1(x - w + d[0])},${f1(top + d[1] + 3)} q${f1(w / 2)},-5 ${f1(w)},0 q${f1(w / 2)},-5 ${f1(w)},0 L${f1(x + w + d[0])},${FLOOR + d[1]} L${f1(x + w)},${FLOOR}"/>`
-    + `<rect class="tool" x="${f1(x - w)}" y="${f1(top)}" width="${2 * w}" height="${f1(FLOOR - top)}" rx="4"/></g>`;
+  const h = FLOOR - top, w = h * 1.09, d = DEPTH;
+  const arch = (cx, by, k) => `M${f1(cx - w * k)},${f1(by)} C${f1(cx - w * k)},${f1(by - h * k * 1.3)} ${f1(cx + w * k)},${f1(by - h * k * 1.3)} ${f1(cx + w * k)},${f1(by)}`;
+  return `<g class="tl"><path class="tool back" d="${arch(x + d[0], FLOOR + d[1], 1)} L${f1(x + w)},${FLOOR}Z"/>`
+    + `<path class="tool" d="${arch(x, FLOOR, 1)}Z"/><path class="tool-in" d="${arch(x, FLOOR, 0.62)} M${f1(x - w * 0.3)},${FLOOR} ${arch(x, FLOOR, 0.3).slice(1)}"/></g>`;
 }
+// 웨이브 스틱 8구: 볼 지름 6.3 cm (끝에서 보면 동그라미, 뒤로 볼이 이어짐)
 function toolStick(x, top) {
   const r = (FLOOR - top) / 2, cy = top + r;
-  return `<g class="tl"><path class="tool back" d="M${f1(x)},${f1(top)} l${DEPTH[0]},${DEPTH[1]} a${f1(r)},${f1(r)} 0 0 1 0,${f1(2 * r)} l${-DEPTH[0]},${-DEPTH[1]}"/>`
+  return `<g class="tl"><circle class="tool back" cx="${f1(x + DEPTH[0])}" cy="${f1(cy + DEPTH[1])}" r="${f1(r)}"/>`
     + `<circle class="tool" cx="${f1(x)}" cy="${f1(cy)}" r="${f1(r)}"/><circle class="tool-in" cx="${f1(x)}" cy="${f1(cy)}" r="${f1(r * 0.55)}"/></g>`;
 }
-function toolDana(x, top, lean) {
-  // 손잡이 몸통 + 위쪽 둥근 돌기 셋. lean: 베개에 비스듬히 기댈 때 기울기(도)
-  const h = FLOOR - top, g = `<path class="tool" d="M${f1(x - 11)},${FLOOR} L${f1(x - 8)},${f1(top + 6)} Q${f1(x)},${f1(top + 1)} ${f1(x + 8)},${f1(top + 6)} L${f1(x + 11)},${FLOOR}Z"/>`
-    + [-5.5, 0, 5.5].map(dx => `<circle class="tool" cx="${f1(x + dx)}" cy="${f1(top + 3.4 - (dx ? 0 : 1))}" r="3"/>`).join('');
-  return `<g class="tl"${lean ? ` transform="rotate(${lean} ${f1(x)} ${FLOOR})"` : ''}>${g}</g>`;
+// 다나손: 옆 단면 — 넓은 받침(폭 11.5 cm) 위로 손가락 돌기(높이 8.5 cm). 돌기 둘이 앞뒤로 겹쳐 보임
+function toolDana(x, top) {
+  const b = FLOOR, t = top - 1;
+  const body = (cx, by) => `M${f1(cx - 19)},${f1(by)} L${f1(cx - 19)},${f1(by - 2.6)} Q${f1(cx - 11)},${f1(by - 4)} ${f1(cx - 8)},${f1(by - 10)} C${f1(cx - 6.5)},${f1(t + (by - b) + 9)} ${f1(cx - 6)},${f1(t + (by - b))} ${f1(cx)},${f1(t + (by - b))} C${f1(cx + 6)},${f1(t + (by - b))} ${f1(cx + 6.5)},${f1(t + (by - b) + 9)} ${f1(cx + 8)},${f1(by - 10)} Q${f1(cx + 11)},${f1(by - 4)} ${f1(cx + 19)},${f1(by - 2.6)} L${f1(cx + 19)},${f1(by)}Z`;
+  return `<g class="tl"><path class="tool back" d="${body(x + 4, b - 3)}"/><path class="tool" d="${body(x, b)}"/><path class="tool-in" d="M${f1(x - 18)},${f1(b - 2.6)} L${f1(x + 18)},${f1(b - 2.6)}"/></g>`;
 }
-function toolDoke(x, top, down) {
-  // 도자기 몸통 + 돌기 여섯 개(옆에서 셋). down: 돌기가 아래 (어깨 위에 올릴 때)
-  const s = down ? 1 : -1, base = down ? top : FLOOR, kn = down ? top + 14 : top + 3;
-  return `<g class="tl"><path class="tool" d="M${f1(x - 15)},${f1(base)} Q${f1(x)},${f1(base + s * 18)} ${f1(x + 15)},${f1(base)}Z"/>`
-    + [-7.5, 0, 7.5].map(dx => `<circle class="tool" cx="${f1(x + dx)}" cy="${f1(kn + (dx ? (down ? -2 : 2) : 0))}" r="3.4"/>`).join('') + '</g>';
+// 도깨비손: 옆 단면 — 둥근 도자기 몸통(6 cm) 위로 손가락 돌기(3 cm)가 V자로
+function toolDoke(x, top) {
+  const b = FLOOR, bt = top + 9;
+  const nub = (deg) => `<rect class="tool" x="${f1(x - 3.4)}" y="${f1(top)}" width="6.8" height="14" rx="3.4" transform="rotate(${deg} ${f1(x)} ${f1(bt + 3)})"/>`;
+  return `<g class="tl">${nub(-34)}${nub(34)}<path class="tool" d="M${f1(x - 11)},${b} C${f1(x - 14)},${f1(b - 9)} ${f1(x - 10)},${f1(bt)} ${f1(x)},${f1(bt)} C${f1(x + 10)},${f1(bt)} ${f1(x + 14)},${f1(b - 9)} ${f1(x + 11)},${b}Z"/></g>`;
 }
 function toolTowel(x, top) {
   const r = (FLOOR - top) / 2, cy = top + r;
   return `<g class="tl"><circle class="tool towel" cx="${f1(x)}" cy="${f1(cy)}" r="${f1(r)}"/><path class="tool-in" d="M${f1(x)},${f1(cy)} a${f1(r * 0.3)},${f1(r * 0.3)} 0 1 1 ${f1(r * 0.3)},${f1(r * 0.3)} a${f1(r * 0.6)},${f1(r * 0.6)} 0 1 1 ${f1(-r * 0.9)},${f1(-r * 0.5)}"/></g>`;
 }
-const H = { wave: 20, stick: 19, dana: 22, doke: 14, towel: 12, towelHead: 13, towelHigh: 20 };
+// 몸에 닿는 높이 (돌기는 살에 조금 묻힘)
+const H = { wave: 20.5, stick: 21, dana: 26, doke: 27, dokeBack: 24, towel: 12, towelHead: 13, towelHigh: 20 };
+const TOOL_NAME = { wave: '웨이브 베개', stick: '웨이브 스틱', dana: '다나손', doke: '도깨비손', towel: '수건' };
+const drawTool = (t, x, top) => t === 'wave' ? toolWave(x, top) : t === 'stick' ? toolStick(x, top) : t === 'dana' ? toolDana(x, top) : t === 'doke' ? toolDoke(x, top) : toolTowel(x, top);
 const label = (x, text) => `<text class="lbl" x="${f1(x)}" y="${FLOOR + 13}">${text}</text><line class="lbl-l" x1="${f1(x)}" y1="${FLOOR + 2}" x2="${f1(x)}" y2="${FLOOR + 5}"/>`;
 
 // ── 장면 계산: 상체 각도(a1) · 머리 각도(a2)
@@ -82,77 +88,58 @@ function solve(fn, target, lo, hi) {
 }
 const skullLow = P => Math.max(...SKULL.map(p => P.head(p)[1]));
 
-// 단계별 배치: { body:{at:x, tool}, head:{pt, tool} , support }
+// 단계별 배치: 단계의 pos[o.vert] → { head:{pt, tool, vi} | body:{x, tool}, support, lbl }
 function sceneOf(step, o) {
+  const list = step.pos || [];
+  const p = list[Math.min(o.vert || 0, list.length - 1)];
+  if (!p) return {};
+  const tool = step.tools[0] || 'towel';
   const have = new Set(o.have || []);
-  const id = step.id;
-  const headSupport = have.has('wave') && id !== 'waveT' ? 'wave' : 'towelHead';
-  const S = {
-    waveOcc: { head: { pt: HAIRLINE, tool: 'wave' } }, waveHold: { head: { pt: HAIRLINE, tool: 'wave' } }, waveFlip: { head: { pt: HAIRLINE, tool: 'wave', flip: true } },
-    stickOcc: { head: { pt: HAIRLINE, tool: 'stick' } }, towelOcc: { head: { pt: HAIRLINE, tool: 'towel' } },
-    comboOcc: { head: { pt: HAIRLINE, tool: 'dana', lean: 14, with: 'wave' } },
-    danaMarch: { head: { pt: VPOS[o.vert || 0], tool: 'dana' } },
-    towelNeck: { head: { pt: VPOS[3], tool: 'towel' } },
-    comboCT: { body: { x: 127, tool: 'dana', lean: -14, with: 'wave' }, support: 'towelHigh' },
-    danaCT: { body: { x: 127, tool: 'dana' }, support: 'towelHigh' },
-    waveCT: { body: { x: 127, tool: 'wave' }, support: 'towelHigh' },
-    stickCT: { body: { x: 127, tool: 'stick' }, support: 'towelHigh' },
-    stickBack: { body: { x: 160, tool: 'stick' }, support: headSupport },
-    waveT: { body: { x: 160, tool: 'wave' }, support: null },
-    dokeScap: { body: { x: 160, tool: 'doke' }, support: headSupport },
-  };
-  return S[id] || {};
+  const support = p.support === 'head' ? (have.has('wave') ? 'wave' : 'towelHead') : (p.support || null);
+  const lbl = list.length > 1 ? p.lbl : '';
+  if (p.pt != null) return { head: { pt: p.pt === 'hair' ? HAIRLINE : VPOS[p.pt], vi: p.pt === 'hair' ? -1 : p.pt, tool }, support, lbl };
+  return { body: { x: p.body, tool }, support, lbl };
 }
 
 function lieFigure(step, o) {
   const sc = sceneOf(step, o);
+  const th = sc.body ? (sc.body.tool === 'doke' ? H.dokeBack : H[sc.body.tool]) : sc.head ? H[sc.head.tool] : 0;
   let a1 = 0, a2 = 0;
-  // 1) 등 밑 도구: 상체를 들어 도구 높이에 닿게
-  if (sc.body) a1 = solve(a => rot(BACK_PT(sc.body.x + 0), HIP_PIVOT, a)[1], FLOOR - H[sc.body.tool], 0, 20);
-  // 2) 머리: 뒤통수·목 밑 도구에 닿게 들거나, 받침(바닥·수건·베개)까지 내림
-  const low = sc.head && hs(sc.head.pt)[0] > 104; // 목 아래쪽(4번~)은 머리보다 목·등이 들림
-  if (sc.head && !low) a2 = solve(a => pose(a1, a).head(sc.head.pt)[1], FLOOR - H[sc.head.tool], 0, 35);
+  // 1) 등 밑 도구: 엉덩이를 축으로 상체를 들어 도구 높이에 닿게
+  if (sc.body) a1 = solve(a => rot(BACK_PT(sc.body.x), HIP_PIVOT, a)[1], FLOOR - th, 0, 25);
+  // 2) 머리: 뒤통수 바로 밑 도구는 머리를 들고, 목 가운데~아래 도구는 목·등이 들리고 머리는 받침(바닥·수건)까지 뒤로 내려감
+  const low = sc.head && hs(sc.head.pt)[0] > 104;
+  if (sc.head && !low) a2 = solve(a => pose(a1, a).head(sc.head.pt)[1], FLOOR - th, 0, 35);
   else {
-    if (low) a1 = solve(a => pose(a, 0).head(sc.head.pt)[1], FLOOR - H[sc.head.tool], 0, 25);
+    // 목·등을 도구 높이까지 들고 → 머리를 받침까지 내리고 → 다시 맞추기 (몇 번 반복하면 둘 다 맞음)
     const sup = sc.support ? H[sc.support] : 0;
-    a2 = solve(a => skullLow(pose(a1, a)), FLOOR - sup, -30, 30);
-    if (low) a2 = Math.max(a2, solve(a => pose(a1, a).head(sc.head.pt)[1], FLOOR - H[sc.head.tool], -30, 30));
+    for (let k = 0; k < (low ? 6 : 1); k++) {
+      if (low) a1 = solve(a => pose(a, a2).head(sc.head.pt)[1], FLOOR - th, 0, 25);
+      a2 = solve(a => skullLow(pose(a1, a)), FLOOR - sup, -30, 30);
+    }
   }
   const P = pose(a1, a2);
   const hT = `rotate(${f1(a1)} ${HIP_PIVOT}) rotate(${f1(a2)} ${NECK_PIVOT})`, bT = `rotate(${f1(a1)} ${HIP_PIVOT})`;
 
-  // 도구
-  let tools = '', labels = '';
-  if (sc.head) {
-    const p = P.head(sc.head.pt), top = FLOOR - H[sc.head.tool];
-    const t = sc.head.tool;
-    if (sc.head.with === 'wave') { tools += toolWave(p[0] + 20, FLOOR - H.wave + 4); labels += label(p[0] + 26, '웨이브 베개'); }
-    tools += t === 'wave' ? toolWave(p[0], top) : t === 'stick' ? toolStick(p[0], top) : t === 'dana' ? toolDana(p[0], top, sc.head.lean) : toolTowel(p[0], top);
-    labels += label(p[0] - (sc.head.with ? 8 : 0), { wave: '웨이브 베개', stick: '웨이브 스틱', dana: '다나손', towel: '수건' }[t]);
-  }
-  if (sc.body) {
-    const p = P.body(BACK_PT(sc.body.x)), top = FLOOR - H[sc.body.tool], t = sc.body.tool;
-    if (sc.body.with === 'wave') { tools += toolWave(p[0] - 20, FLOOR - H.wave + 4); labels += label(p[0] - 30, '웨이브 베개'); }
-    tools += t === 'wave' ? toolWave(p[0], top) : t === 'stick' ? toolStick(p[0], top) : t === 'doke' ? toolDoke(p[0], top) : toolDana(p[0], top, sc.body.lean);
-    labels += label(p[0] + (sc.body.with ? 6 : 0), { wave: '웨이브 베개', stick: '웨이브 스틱', dana: '다나손', doke: '도깨비손' }[t]);
-  }
-  if (!sc.head && sc.support) {
-    const low = SKULL.map(P.head).reduce((m, q) => q[1] > m[1] ? q : m);
-    tools += sc.support === 'wave' ? toolWave(low[0], FLOOR - H.wave) : toolTowel(low[0], FLOOR - H[sc.support]);
-    labels += label(low[0], sc.support === 'wave' ? '웨이브 베개' : '수건');
+  // 도구 · 받침
+  let tools = '', labels = '', at = null;
+  if (sc.head) { at = P.head(sc.head.pt); tools += drawTool(sc.head.tool, at[0], FLOOR - th); labels += label(at[0], TOOL_NAME[sc.head.tool]); }
+  if (sc.body) { at = P.body(BACK_PT(sc.body.x)); tools += drawTool(sc.body.tool, at[0], FLOOR - th); labels += label(at[0], TOOL_NAME[sc.body.tool]); }
+  if (sc.support) {
+    const lowPt = SKULL.map(P.head).reduce((m, q) => q[1] > m[1] ? q : m);
+    tools += sc.support === 'wave' ? toolWave(lowPt[0], FLOOR - H.wave) : toolTowel(lowPt[0], FLOOR - H[sc.support]);
+    labels += label(lowPt[0], TOOL_NAME[sc.support === 'wave' ? 'wave' : 'towel']);
   }
 
-  // 닿는 곳 강조
-  const z = step.zone;
-  const vi = step.march ? (o.vert || 0) : -1;
-  const hz = z === 'occ' ? `<ellipse class="zone" cx="${HAIRLINE[0] - 4}" cy="${HAIRLINE[1] + 2}" rx="15" ry="9" transform="rotate(-20 ${HAIRLINE[0] - 4} ${HAIRLINE[1] + 2})"/>`
-    : z === 'neck' ? (vi >= 0 ? `<circle class="zone" cx="${f1(VPOS[vi][0] + 1)}" cy="${f1(VPOS[vi][1] + 4)}" r="8"/>` : '') : '';
-  const bz = z === 'ct' ? '<ellipse class="zone" cx="128" cy="135" rx="13" ry="7"/>'
-    : z === 'back' ? '<ellipse class="zone" cx="160" cy="135" rx="28" ry="6.5"/>'
-    : z === 'scap' ? '<ellipse class="zone" cx="163" cy="135" rx="18" ry="6.5"/>' : '';
-  const showSpine = ['occ', 'neck', 'ct'].includes(z);
+  // 닿는 곳 강조 · 목뼈
+  const vi = sc.head ? sc.head.vi : -1;
+  const hz = !sc.head ? '' : vi < 0
+    ? `<ellipse class="zone" cx="${HAIRLINE[0] - 4}" cy="${HAIRLINE[1] + 2}" rx="15" ry="9" transform="rotate(-20 ${HAIRLINE[0] - 4} ${HAIRLINE[1] + 2})"/>`
+    : `<circle class="zone" cx="${f1(VPOS[vi][0] + 1)}" cy="${f1(VPOS[vi][1] + 4)}" r="8"/>`;
+  const bz = !sc.body ? '' : `<ellipse class="zone" cx="${sc.body.x}" cy="135" rx="${sc.body.x < 135 ? 12 : 22}" ry="6.5"/>`;
+  const showSpine = !!sc.head || !!(sc.body && sc.body.x < 135);
   const verts = !showSpine ? '' : VPOS.map((p, i) => { const q = VPOS[Math.min(6, i + 1)], r0 = VPOS[Math.max(0, i - 1)], ang = Math.atan2(q[1] - r0[1], q[0] - r0[0]) * 180 / Math.PI; return `<rect class="v${i === vi ? ' on' : ''}" x="${f1(p[0] - 3.4)}" y="${f1(p[1] - 2.6)}" width="6.8" height="5.2" rx="1.6" transform="rotate(${f1(ang)} ${f1(p[0])} ${f1(p[1])})"/>`; }).join('');
-  const vlab = vi >= 0 ? (() => { const p = P.head(VPOS[vi]); return `<text class="vl" x="${f1(p[0] + 3)}" y="${f1(p[1] - 16)}">목 ${vi + 1}번</text>`; })() : '';
+  const plab = sc.lbl && at ? `<text class="vl" x="${f1(at[0] + 3)}" y="${f1(at[1] - (sc.body ? 22 : 16))}">${sc.lbl}</text>` : '';
 
   return `
     <line class="floor" x1="0" y1="${FLOOR}" x2="360" y2="${FLOOR}"/>
@@ -171,14 +158,28 @@ function lieFigure(step, o) {
       <path class="thin" d="M55,96 c-6,0 -8,5 -8,9 c0,5 3,8 7,8 c3,0 4,-3 3,-5"/>
       ${hz}${verts}
     </g>
-    ${vlab}
+    ${plab}
     ${labels}`;
 }
 
-// ── 앉은 앞모습. side: 'R' = 오른쪽 어깨 (마주 보니 화면 왼쪽), 'L' = 왼쪽 어깨 (화면 오른쪽, 좌우 반전)
+// ── 앉은 앞모습 (마주 봄). side 'R' = 오른쪽 (화면 왼쪽), 'L' = 왼쪽 (좌우 반전)
+// 손에 든 도구 앞모습. 다나손: 받침 20.5 cm 위로 손가락 돌기 둘 (높이 8.5 cm) · 도깨비손: 17 cm 몸통 위 돌기
+function danaFront(cx, cy, deg, k = 0.9) {
+  return `<g class="tl" transform="translate(${cx} ${cy}) rotate(${deg}) scale(${k})">
+    <path class="tool" d="M-20,-4 C-14,-8 -13,-12 -13,-16 C-14,-25 -5,-27 -4.5,-19 Q-3,-14.5 0,-14.5 Q3,-14.5 4.5,-19 C5,-27 14,-25 13,-16 C13,-12 14,-8 20,-4Z"/>
+    <path class="tool" d="M-30,0 Q-31,-4.5 -23,-5 L23,-5 Q31,-4.5 30,0Z"/></g>`;
+}
+function dokeFront(cx, cy, deg, k = 0.9) {
+  const nub = x => `<rect class="tool" x="${x - 3.2}" y="-27" width="6.4" height="13" rx="3.2"/>`;
+  return `<g class="tl" transform="translate(${cx} ${cy}) rotate(${deg}) scale(${k})">${nub(-12)}${nub(0)}${nub(12)}
+    <path class="tool" d="M-25,0 C-28,-9 -24,-18 -15,-17 C-8,-19.5 8,-19.5 15,-17 C24,-18 28,-9 25,0Z"/></g>`;
+}
+const hand = (x, y, r = 0) => `<ellipse class="li-f" cx="${x}" cy="${y}" rx="7.5" ry="6.5" transform="rotate(${r} ${x} ${y})"/>`;
+
 function sitFigure(step, o) {
-  const kind = step.id === 'dokeTrap' ? 'doke' : step.id === 'stickTrap' ? 'stick' : step.id === 'handTrap' ? 'hand' : 'none';
-  const tilt = kind === 'none' ? 0 : 9; // 누르는 어깨 반대쪽으로 고개 기울임
+  const kind = step.sit || 'none', tool = step.tools[0], vi = o.vert || 0;
+  const held = (cx, cy, deg) => tool === 'dana' ? danaFront(cx, cy, deg) : tool === 'doke' ? dokeFront(cx, cy, deg) : '';
+  const tilt = kind === 'collar' ? 9 : 0;
   const shoulders = `<path class="fill" d="M58,170 C60,138 74,122 110,116 C134,112 156,106 166,96 L194,96 C204,106 226,112 250,116 C286,122 300,138 302,170Z"/>
     <path class="body" d="M58,170 C60,138 74,122 110,116 C134,112 156,106 166,96 M302,170 C300,138 286,122 250,116 C226,112 204,106 194,96"/>
     <path class="thin" d="M132,126 Q152,130 172,126 M228,126 Q208,130 188,126"/>`;
@@ -188,32 +189,56 @@ function sitFigure(step, o) {
     <path class="hair" d="M158,52 C155,26 168,20 180,20 C194,20 206,27 202,54 C199,40 188,34 180,34 C170,34 161,40 158,52Z"/>
     <path class="thin" d="M170,52 q3,1.6 6,0 M184,52 q3,1.6 6,0 M176,66 q4,2 8,0"/>
     <path class="body" d="M158,50 c-4,0 -5,8 -1,10 M202,50 c4,0 5,8 1,10"/></g>`;
-  const zone = kind === 'none' ? '<ellipse class="zone" cx="180" cy="110" rx="46" ry="10"/>' : '<ellipse class="zone" cx="134" cy="112" rx="22" ry="8" transform="rotate(-14 134 112)"/>';
-  let extra = '', lbl = '';
   const nearArm = limb('M84,126 L80,170', 15), farArm = limb('M276,126 L280,170', 15);
-  if (kind === 'doke') {
-    // 반대 손이 가슴을 가로질러 도깨비손을 누름
-    extra = nearArm + toolDoke(134, 92, true).replace('<g class="tl">', '<g class="tl" transform="rotate(-14 134 100)">')
-      + limb('M276,126 L246,166 L148,104', 14) + '<path class="li-f hand" d="M140,92 q10,-8 20,2 q4,8 -4,14 q-12,4 -18,-4Z"/>';
-    lbl = `<text class="lbl" x="96" y="80">도깨비손</text><line class="lbl-l" x1="112" y1="83" x2="124" y2="92"/>`;
+  let back = '', zone = '', front = '', lbl = '';
+  if (kind === 'scalp') {
+    if (vi === 0) { // 정수리: 돌기를 아래로, 양손으로 받침을 잡음
+      zone = '<ellipse class="zone" cx="180" cy="27" rx="17" ry="6"/>';
+      front = tool
+        ? limb('M104,122 L66,66 L146,6', 14) + limb('M256,122 L294,66 L214,6', 14) + held(180, 0, 180) + hand(146, 6, -30) + hand(214, 6, 30)
+        : limb('M104,122 L66,66 L166,24', 14) + limb('M256,122 L294,66 L194,24', 14) + hand(168, 24, -20) + hand(192, 24, 20);
+      lbl = '정수리';
+    } else if (vi === 1) { // 옆머리: 화면 왼쪽 관자놀이
+      zone = '<ellipse class="zone" cx="161" cy="40" rx="6" ry="12"/>';
+      front = tool
+        ? limb('M100,122 L64,96 L126,50', 14) + farArm + held(134, 40, 90) + hand(126, 50, 60)
+        : limb('M100,122 L64,96 L152,40', 14) + farArm + hand(154, 40, 70);
+      lbl = '옆머리';
+    } else { // 뒤통수: 도구는 머리 뒤 (받침 양끝만 보이고, 가려진 곳은 점선), 팔꿈치를 옆으로
+      const plate = tool === 'doke' ? 'x="155" y="46" width="50" height="22" rx="10"' : 'x="150" y="42" width="60" height="30" rx="13"';
+      back = tool ? `<rect class="tool" ${plate}/>` : '';
+      front = (tool ? `<rect class="tool-ghost" ${plate}/>` : '') + limb('M104,122 L62,74 L150,58', 14) + limb('M256,122 L298,74 L210,58', 14);
+      lbl = '뒤통수 (머리 뒤)';
+    }
   } else if (kind === 'stick') {
-    // 스틱을 어깨 위에 앞뒤로 걸치고 양손으로 당김 (앞모습이라 짧아 보임)
-    extra = `<g class="tl"><path class="tool back" d="M126,66 l6,-4 l34,86 l-6,4Z"/><rect class="tool" x="124" y="60" width="13" height="96" rx="6.5" transform="rotate(-22 130 108)"/></g>`
-      + limb('M84,126 L84,166 L118,150', 15) + '<ellipse class="li-f" cx="122" cy="148" rx="7" ry="6"/>' + farArm;
-    lbl = `<text class="lbl" x="82" y="58">웨이브 스틱</text><line class="lbl-l" x1="108" y1="61" x2="122" y2="70"/>`;
-  } else if (kind === 'hand') {
-    extra = nearArm + limb('M276,126 L246,166 L150,106', 14) + '<path class="li-f hand" d="M140,98 q10,-8 20,2 q4,8 -4,14 q-12,4 -18,-4Z"/>';
-  } else extra = nearArm + farArm;
-  const g = shoulders + zone + head + extra;
-  const mirror = o.side === 'L';
-  return `<g${mirror ? ' transform="translate(360 0) scale(-1 1)"' : ''}>${g}</g>${mirror ? lbl.replace(/x="(\d+)"/g, (m, x) => `x="${360 - x - 40}"`).replace(/x1="(\d+)" y1="(\d+)" x2="(\d+)"/, (m, a, b, c) => `x1="${360 - a}" y1="${b}" x2="${360 - c}"`) : lbl}
-    <text class="side" x="${mirror ? 330 : 30}" y="160">${mirror ? '왼쪽' : '오른쪽'}</text>`;
+    const y = vi === 0 ? 84 : 104;
+    const balls = Array.from({ length: 8 }, (_, i) => `<circle class="tool" cx="${117 + i * 18}" cy="${y}" r="9"/>`).join('');
+    back = `<g class="tl"><rect class="tool" x="78" y="${y - 4}" width="204" height="8" rx="4"/><circle class="tool" cx="78" cy="${y}" r="5.5"/><circle class="tool" cx="282" cy="${y}" r="5.5"/>${balls}</g>`;
+    zone = vi === 0 ? '<ellipse class="zone" cx="180" cy="88" rx="14" ry="8"/>' : '<ellipse class="zone" cx="138" cy="110" rx="20" ry="6" transform="rotate(-18 138 110)"/><ellipse class="zone" cx="222" cy="110" rx="20" ry="6" transform="rotate(18 222 110)"/>';
+    front = vi === 0
+      ? limb('M98,124 L56,112 L90,86', 14) + limb('M262,124 L304,112 L270,86', 14) + hand(90, 86) + hand(270, 86)
+      : limb('M98,124 L58,148 L90,106', 14) + limb('M262,124 L302,148 L270,106', 14) + hand(90, 106) + hand(270, 106);
+    lbl = vi === 0 ? '목 뒤' : '어깨 위';
+  } else if (kind === 'collar') {
+    zone = '<ellipse class="zone" cx="150" cy="130" rx="21" ry="6"/>';
+    front = nearArm + limb('M276,126 L246,166 L166,132', 14)
+      + (tool === 'dana' ? '<g class="tl"><rect class="tool" x="134" y="116" width="44" height="22" rx="10" transform="rotate(-8 156 127)"/><path class="tool-in" d="M140,127 L172,123"/></g>' : '') + hand(166, 130, -10);
+  } else {
+    zone = '<ellipse class="zone" cx="180" cy="110" rx="46" ry="10"/>';
+    front = nearArm + farArm;
+  }
+  const mirror = kind === 'collar' && o.side === 'L';
+  const g = back + shoulders + zone + head + front;
+  const sideTxt = kind === 'collar' ? `<text class="side" x="${mirror ? 316 : 44}" y="160">${mirror ? '왼쪽' : '오른쪽'}</text>` : '';
+  const lblTxt = lbl ? `<text class="vl" x="300" y="30" text-anchor="end">${lbl}</text>` : '';
+  return `<g${mirror ? ' transform="translate(360 0) scale(-1 1)"' : ''}>${g}</g>${sideTxt}${lblTxt}`;
 }
 
 function figureSvg(step, o = {}) {
   const sit = step.pose === 'sit';
-  const neckCrop = ['occ', 'neck', 'ct'].includes(step.zone) && !sit;
-  const vb = sit ? '20 14 320 152' : neckCrop ? '4 50 200 108' : '0 40 360 118';
+  const sc = sit ? null : sceneOf(step, o);
+  const neckCrop = !sit && !!(sc.head || (sc.body && sc.body.x < 135));
+  const vb = sit ? '20 -14 320 184' : neckCrop ? '4 50 200 108' : '0 40 360 118';
   const inner = sit ? sitFigure(step, o) : lieFigure(step, o);
   return `<svg class="fig${neckCrop ? ' zoom' : ''}" viewBox="${vb}" role="img" aria-label="${step.title} 자세 그림">${inner}</svg>`;
 }
