@@ -510,6 +510,7 @@ function finish() {
       <div class="sec" style="margin-top:20px">${ROUTINES[r].name} 이완</div>
       <div class="big num">${mmss(sec)} <span style="font-size:20px;color:var(--mute)">/ ${mmss(planned)}</span></div>
       <p style="font-size:18px;margin:8px 0 0">${good ? '끝까지 잘 풀었어요.' : `${Math.round(pct * 100)}%만 했어요. 다음엔 조금만 더 머물러요.`}</p>
+      ${r === 'pm' ? '<p class="skips">일어날 땐 옆으로 돌아서 천천히.</p>' : ''}
       ${before != null && after != null ? `<p class="skips">뻐근함 ${before} → ${after}</p>` : ''}
       ${skipped.length ? `<p class="skips">건너뛴 단계: ${skipped.map(esc).join(', ')}</p>` : ''}
       ${coin ? `<div class="coin-got"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg><div><b>오늘 칸을 다 채웠어요</b><span>${S.house ? '엄마 포켓몬 방에 코인 1개를 넣었어요' : '코인 1개 보관 중 · 설정에서 포켓몬 방을 연결하면 들어가요'}</span></div></div>` : ''}

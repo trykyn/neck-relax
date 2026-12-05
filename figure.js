@@ -221,17 +221,6 @@ function sitFigure(step, o) {
       front = (tool ? HG(`<rect class="tool-ghost" ${plate}/>`) : '') + arm(SL, '78,80', [150, 58]) + arm(SR, '282,80', [210, 58]);
       lbl = '뒤통수 (머리 뒤)';
     }
-  } else if (kind === 'stick') {
-    const y = vi === 0 ? 82 : 106;
-    const balls = Array.from({ length: 8 }, (_, i) => `<circle class="tool" cx="${117 + i * 18}" cy="${y}" r="9"/>`).join('');
-    back = `<g class="tl"><rect class="tool" x="78" y="${y - 4}" width="204" height="8" rx="4"/><circle class="tool" cx="78" cy="${y}" r="5.5"/><circle class="tool" cx="282" cy="${y}" r="5.5"/>${balls}</g>`;
-    zone = vi === 0 ? '<ellipse class="zone" cx="180" cy="86" rx="15" ry="8"/>' : '<ellipse class="zone" cx="146" cy="113" rx="17" ry="6" transform="rotate(-22 146 113)"/><ellipse class="zone" cx="214" cy="113" rx="17" ry="6" transform="rotate(22 214 113)"/>';
-    const hy = vi === 0 ? 82 : 106;
-    front = vi === 0
-      ? limb(`M${SL} L74,112 L90,${hy}`, 13) + limb(`M${SR} L286,112 L270,${hy}`, 13)
-      : limb(`M${SL} L76,150 L90,${hy}`, 13) + limb(`M${SR} L284,150 L270,${hy}`, 13);
-    front += hand(90, hy) + hand(270, hy);
-    lbl = vi === 0 ? '목 뒤' : '어깨 위';
   } else if (kind === 'collar') {
     zone = '<ellipse class="zone" cx="157" cy="131" rx="17" ry="5.5"/>';
     front = nearArm + limb('M246,128 L228,166 L172,132', 13)

@@ -1,5 +1,5 @@
 // 오프라인 지원: 네트워크 우선, 실패하면 캐시. 앱 파일은 매번 cache: 'no-cache'로 확인(GitHub Pages 10분 캐시 때문).
-const CACHE = 'neck-relax-v5';
+const CACHE = 'neck-relax-v6';
 const FILES = ['./', 'index.html', 'routines.js', 'figure.js', 'firebase-config.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil((async () => {

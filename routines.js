@@ -16,6 +16,8 @@
 //  도깨비손 (17 x 6 cm, 돌기 3 cm 여섯 개, 도자기): 목 밑에 두고 누워 목·두상 주변을 눌러줌, 등 위쪽 밑에 두고 팔 X자,
 //        끓는 물 1분 / 물 뿌려 전자레인지 1분 데워 온찜질, 얼굴·두피.
 //  웨이브 스틱 8구 (70 cm, 볼 지름 6.3 cm, 편백): 목 뒤에 가로로 대고 양손으로 양 끝을 잡아 누름 (그 밖엔 주로 다리).
+//        앉아서 목 뒤·어깨 위는 엄마가 느낌이 없다고 해서 뺌. 베개·도깨비손이 없을 때만 누워서 씀.
+// 호흡·그냥 눕기도 뺌 (엄마: 꼭 필요하냐) — 그 시간은 웨이브 베개·다나손에.
 // 시간·순서는 이 앱에서 정함.
 
 const TOOLS = { wave: '웨이브 베개', stick: '웨이브 스틱', dana: '다나손', doke: '도깨비손' };
@@ -50,31 +52,10 @@ const POOL = [
       { f: 0.75, say: '고개를 오른쪽으로 살짝 돌리고, 목 옆을 위에서 아래로 살살.' },
     ],
   },
-  {
-    id: 'stickNeck', title: '목 뒤 · 어깨 위', tools: ['stick'], pose: 'sit', sit: 'stick', zone: 'nape', am: 60, pm: 90, min: 40, max: 150, order: { am: 40, pm: 7 },
-    setup: '바르게 앉아요. 웨이브 스틱을 목 뒤에 가로로 대고, 양손으로 양 끝 손잡이를 잡아요.',
-    how: ['볼이 목 뒤에 닿게', '양손으로 살짝 앞으로 당겨 지그시', '위아래로 천천히 굴리기', '손목·어깨가 힘들면 바로 내려놓기'],
-    cues: [
-      { f: 0, vert: 0, say: '스틱을 살짝 앞으로 당기며 목 뒤를 위아래로 천천히 굴려요. 머리카락 경계부터 목 아래까지.' },
-      { f: 0.5, vert: 1, move: 5, say: '스틱을 어깨 위로 내려요. 양쪽 어깨에 걸치고 지그시 눌러요.' },
-      { f: 0.75, say: '어깨를 툭 내리고, 숨을 길게 내쉬어요.' },
-    ],
-  },
-
-  // ── 누워서: 호흡
-  {
-    id: 'breath', title: '호흡', tools: [], pose: 'lie', zone: 'none', am: 0, pm: 60, min: 30, max: 90, order: { pm: 10 },
-    setup: '무릎을 세우고 바르게 누워요. 쓸 도구는 손 닿는 곳에 두세요.',
-    how: ['코로 4초 들이쉬기', '입으로 6초 내쉬기', '내쉴 때마다 어깨를 바닥으로'],
-    cues: [
-      { f: 0, say: '코로 넷까지 들이쉬고, 입으로 여섯까지 내쉬어요.' },
-      { f: 0.5, say: '내쉴 때마다 어깨와 머리가 조금 더 무거워져요.' },
-    ],
-  },
 
   // ── 누워서: 목 받치고 좌우 (C-무브)
   {
-    id: 'waveC', title: '목 받치고 좌우 (C-무브)', tools: ['wave'], pose: 'lie', zone: 'neck', am: 150, pm: 180, min: 90, max: 300, order: { am: 10, pm: 20 }, roll: 5,
+    id: 'waveC', title: '목 받치고 좌우 (C-무브)', tools: ['wave'], pose: 'lie', zone: 'neck', am: 180, pm: 300, min: 120, max: 420, order: { am: 10, pm: 20 }, roll: 5,
     setup: '무릎 세우고 누워서, 웨이브 베개를 가로로 목 아래에 받쳐요. 뒤통수가 바닥에 안 닿아 불편하면 머리 밑에 수건을 받쳐요.',
     setupKey: 'wave-neck',
     pos: [{ pt: 4, lbl: '목 아래' }, { pt: 'hair', lbl: '뒤통수 아래' }],
@@ -86,7 +67,7 @@ const POOL = [
     ],
   },
   {
-    id: 'waveHold', title: '뻐근한 쪽에서 머물기', tools: ['wave'], pose: 'lie', zone: 'neck', am: 60, pm: 60, min: 40, max: 120, order: { am: 11, pm: 21 },
+    id: 'waveHold', title: '뻐근한 쪽에서 머물기', tools: ['wave'], pose: 'lie', zone: 'neck', am: 60, pm: 90, min: 40, max: 150, order: { am: 11, pm: 21 },
     setupKey: 'wave-neck',
     pos: [{ pt: 'hair' }],
     how: ['더 뻐근한 쪽으로 고개를 돌리고 멈추기', '숨 세 번 길게', '시원한 정도까지만, 찌릿하면 바로 풀기'],
@@ -115,7 +96,7 @@ const POOL = [
 
   // ── 누워서: 다나손 척추 라인 (목 위 → 목과 등 경계)
   {
-    id: 'danaSpine', title: '다나손 척추 라인', tools: ['dana'], pose: 'lie', zone: 'spine', am: 160, pm: 240, min: 120, max: 320, order: { am: 20, pm: 30 }, march: true, roll: 5,
+    id: 'danaSpine', title: '다나손 척추 라인', tools: ['dana'], pose: 'lie', zone: 'spine', am: 200, pm: 360, min: 160, max: 480, order: { am: 20, pm: 30 }, march: true, roll: 5,
     setup: '다나손을 가로로, 두 돌기 사이에 목뼈가 들어가게 뒤통수 바로 아래에 두고 누워요. 세면 수건을 덮어요.',
     pos: [
       { pt: 0, lbl: '목 위', say: '두 돌기 사이에 목뼈. 고개를 천천히 좌우로 움직여요.' },
@@ -141,7 +122,7 @@ const POOL = [
 
   // ── 누워서: 등 위쪽 (날개뼈 사이)
   {
-    id: 'dokeBack', title: '등 위쪽 받치기', tools: ['doke'], pose: 'lie', zone: 'back', am: 90, pm: 150, min: 60, max: 240, order: { am: 30, pm: 40 }, arms: 'cross',
+    id: 'dokeBack', title: '등 위쪽 받치기', tools: ['doke'], pose: 'lie', zone: 'back', am: 80, pm: 150, min: 60, max: 240, order: { am: 30, pm: 40 }, arms: 'cross',
     setup: '도깨비손을 가로로 날개뼈 사이 높이에 두고 누워요. 팔은 가슴 위에 X자로. 머리가 뒤로 넘어가면 수건을 받쳐요.',
     pos: [{ body: 158, support: 'towelHigh' }],
     how: ['도깨비손은 몸과 직각, 날개뼈 사이', '팔을 X자로 모으면 등이 넓게 닿음', '몸통을 아주 조금씩 좌우로', '아픈 점에선 숨 쉬며 머물기'],
@@ -174,21 +155,12 @@ const POOL = [
     ],
   },
 
-  // ── 마무리 (남는 시간은 여기서 채움)
+  // ── 아침 마무리 (남는 시간은 여기서 채움. 저녁은 따로 마무리 없이 마지막 이완에서 끝냄)
   {
-    id: 'amEnd', title: '마무리', tools: [], pose: 'sit', zone: 'none', am: 30, pm: 0, min: 20, max: 120, order: { am: 99 }, end: true,
+    id: 'amEnd', title: '마무리', tools: [], pose: 'sit', zone: 'none', am: 20, pm: 0, min: 20, max: 120, order: { am: 99 }, end: true,
     setup: '도구를 내려놓고 편하게 앉아요.',
     how: ['어깨를 툭 떨어뜨리기', '목이 가벼운지 느껴보기', '천천히 숨 쉬기'],
     cues: [{ f: 0, say: '어깨를 툭 떨어뜨려요. 목이 가벼워졌는지 느껴봐요.' }],
-  },
-  {
-    id: 'pmEnd', title: '그냥 눕기', tools: [], pose: 'lie', zone: 'none', am: 0, pm: 60, min: 40, max: 180, order: { pm: 99 }, end: true,
-    setup: '도구를 모두 빼고 바닥에 그대로 누워요.',
-    how: ['머리 무게가 바닥에 퍼지는 느낌', '숨은 길게', '일어날 땐 옆으로 돌아서'],
-    cues: [
-      { f: 0, say: '머리 무게가 바닥에 퍼지는 걸 느껴요.' },
-      { f: 0.7, say: '천천히 옆으로 돌아서 일어나요. 수고했어요.' },
-    ],
   },
 ];
 const STEPS = Object.fromEntries(POOL.map(s => [s.id, s]));
