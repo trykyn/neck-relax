@@ -306,7 +306,7 @@ function home() {
 
 // ---------- 도구 ----------
 if (!Array.isArray(S.tools)) S.tools = ['wave', 'stick', 'dana', 'doke'];
-const ZONE = { scalp: '정수리 · 옆머리 · 뒤통수', collar: '쇄골 아래 · 목 옆', nape: '목 뒤 · 어깨 위', neck: '목 뒤 · 뒤통수 아래', spine: '목 위 → 목과 등 경계', back: '등 위쪽 · 날개뼈 사이', none: '온몸' };
+const ZONE = { scalp: '정수리 · 옆머리 · 뒤통수', collar: '쇄골 아래 · 목 옆', nape: '목 뒤 · 어깨 위', neck: '목 뒤 · 뒤통수 아래', spine: '머리카락 경계 → 목뼈 7번', back: '등 위쪽 · 날개뼈 사이', armpit: '겨드랑이 · 옆 가슴', none: '온몸' };
 const toolLabel = (s) => s.tools.length ? s.tools.map(t => TOOLS[t]).join(' + ') : (s.towel ? '수건' : '도구 없이');
 const keyOf = (s) => s.setupKey || s.id;
 
@@ -341,7 +341,7 @@ function rate(r, when, after) {
   const q = when === 'before' ? '지금 목·어깨가 얼마나 뻐근해요?' : '지금은 어때요?';
   app.innerHTML = `<div class="wrap rate">
     ${when === 'before' ? '<button class="back" id="bk"><i></i>뒤로</button>' : ''}
-    <h3>${q}</h3><p>나중에 기록에서 비교해 볼 수 있어요.</p>
+    <h3>${q}</h3><p>${when === 'before' ? '고개를 천천히 좌우로 돌려 보고, 천장도 한 번 올려다본 뒤 골라요. 끝나고 똑같이 해서 비교해요.' : '처음처럼 고개를 좌우로 돌려 보고, 천장을 올려다봐요. 가벼워졌나요?'}</p>
     <div class="scale">${Array.from({ length: 11 }, (_, i) => `<button data-v="${i}">${i}</button>`).join('')}</div>
     <div class="scale-l"><span>하나도 안 뻐근</span><span>아주 심함</span></div>
     <button class="ghost" id="skip">건너뛰기</button>

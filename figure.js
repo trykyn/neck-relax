@@ -236,7 +236,38 @@ function sitFigure(step, o) {
   return `<g${mirror ? ' transform="translate(360 0) scale(-1 1)"' : ''}>${g}</g>${sideTxt}${lblTxt}`;
 }
 
+// ── 옆으로 누운 앞모습 (겨드랑이). 오른쪽으로 누움 = 머리 화면 왼쪽, 얼굴이 이쪽을 봄. side 'L' = 좌우 반전
+// 도구는 몸과 직각이라 끝 단면이 보임. 아래 팔은 머리 위로 뻗고 그 위에 머리, 위 팔은 앞 바닥을 짚음, 위 무릎은 세움.
+function sideFigure(step, o) {
+  const p = (step.pos || [])[Math.min(o.vert || 0, (step.pos || []).length - 1)] || { x: 104 };
+  const tool = step.tools[0] || 'towel', th = H[tool], top = FLOOR - th, x = p.x;
+  // 몸통: 위쪽 윤곽(왼쪽 어깨 → 갈비 → 허리 → 골반)은 고정, 아래쪽은 도구 위에 얹힘
+  const sh = [98, 121];
+  const bottom = `M${sh[0]},${sh[1]} C${f1(x - 10)},${f1(top + 1)} ${f1(x - 2)},${f1(top - 0.5)} ${f1(x + 6)},${f1(top)} C${f1(x + 30)},${f1(top + 4)} 176,138 206,139.3 L238,139.3`;
+  const upper = 'M238,139.3 C246,132 247,112 236,103 C226,96 212,100 200,106 C186,112 170,103 150,98 C132,94 112,92 100,97';
+  const torso = `<path class="fill" d="${bottom} ${upper.replace(/^M238,139.3 /, '')} Z"/><path class="body" d="${bottom} M238,139.3 C246,132 247,112 236,103 C226,96 212,100 200,106 C186,112 170,103 150,98 C132,94 112,92 100,97"/>`;
+  const legs = limb('M232,130 L322,134', 15) + '<path class="lo" d="M320,134 L336,138" stroke-width="10"/><path class="li" d="M320,134 L336,138" stroke-width="7"/>'
+    + limb('M226,112 L268,84 L282,133', 16) + '<path class="lo" d="M280,136 L296,138" stroke-width="10"/><path class="li" d="M280,136 L296,138" stroke-width="7"/>';
+  const lowArm = limb(`M${sh[0] + 4},${sh[1] + 2} L54,133 L16,133`, 10) + '<ellipse class="li-f" cx="12" cy="133" rx="5.5" ry="4"/>';
+  const topArm = limb('M110,100 L136,120 L162,135', 9) + '<ellipse class="li-f" cx="167" cy="135.5" rx="6" ry="4"/>';
+  // 머리: 정수리가 왼쪽, 턱이 오른쪽. 아래 팔 위에 얹힘
+  const hx = 58, hy = 103;
+  const head = `<path class="fill" d="M80,94 L100,96 L100,121 L80,116Z"/><path class="body" d="M82,93 L100,97 M82,117 L99,121"/>
+    <ellipse class="fill" cx="${hx}" cy="${hy}" rx="27" ry="22"/><ellipse class="body" cx="${hx}" cy="${hy}" rx="27" ry="22"/>
+    <path class="hair" d="M44,82 C30,86 27,102 30,115 C33,124 42,126 50,125 C40,118 38,108 40,100 C42,92 46,86 52,83Z"/>
+    <path class="thin" d="M63,93 q1.6,3 0,6 M63,107 q1.6,3 0,6 M77,100 q2,4 0,8"/>
+    <path class="body" d="M56,81 c0,-4 8,-5 10,-1 M56,125 c0,4 8,5 10,1"/>`;
+  const zone = `<ellipse class="zone" cx="${f1(x + 2)}" cy="${f1(top - 3)}" rx="15" ry="6"/>`;
+  const plab = p.lbl ? `<text class="vl" x="${f1(x + 2)}" y="${f1(top - 13)}" text-anchor="middle">${p.lbl}</text>` : '';
+  const mirror = o.side === 'L';
+  const g = `${drawTool(tool, x, top)}${legs}${lowArm}<path class="fill" d="M${sh[0]},${sh[1]} L104,97 L100,97Z"/>${torso}${head}${zone}${topArm}`;
+  const sideTxt = `<text class="side" x="${mirror ? 300 : 50}" y="64">${mirror ? '왼쪽으로 누워서' : '오른쪽으로 누워서'}</text>`;
+  return `<line class="floor" x1="0" y1="${FLOOR}" x2="360" y2="${FLOOR}"/><g${mirror ? ' transform="translate(350 0) scale(-1 1)"' : ''}>${g}</g>`
+    + `${sideTxt}${mirror ? plab.replace(/x="([\d.]+)"/, (_, v) => `x="${f1(350 - v)}"`) : plab}${label(mirror ? 350 - x : x, TOOL_NAME[tool])}`;
+}
+
 function figureSvg(step, o = {}) {
+  if (step.pose === 'side') return `<svg class="fig" viewBox="0 54 350 102" role="img" aria-label="${step.title} 자세 그림">${sideFigure(step, o)}</svg>`;
   const sit = step.pose === 'sit';
   const sc = sit ? null : sceneOf(step, o);
   const neckCrop = !sit && !!(sc.head || (sc.body && sc.body.x < 135));
