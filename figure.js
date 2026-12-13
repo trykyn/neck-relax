@@ -214,7 +214,7 @@ function sitFigure(step, o) {
       front = tool
         ? arm(SL, '80,100', [126, 50]) + farArm + HG(held(134, 40, 90) + hand(126, 50, 60))
         : arm(SL, '80,100', [152, 40]) + farArm + HG(hand(154, 40, 70));
-      lbl = '옆머리';
+      lbl = o.side === 'L' ? '왼쪽 옆머리' : '오른쪽 옆머리';
     } else { // 뒤통수: 도구는 머리 뒤 (받침 양끝만 보이고, 가려진 곳은 점선), 팔꿈치를 옆으로
       const plate = tool === 'doke' ? 'x="155" y="46" width="50" height="22" rx="10"' : 'x="150" y="42" width="60" height="30" rx="13"';
       back = tool ? HG(`<rect class="tool" ${plate}/>`) : '';
@@ -229,9 +229,10 @@ function sitFigure(step, o) {
     zone = '<ellipse class="zone" cx="180" cy="112" rx="40" ry="9"/>';
     front = nearArm + farArm;
   }
-  const mirror = kind === 'collar' && o.side === 'L';
+  const sided = kind === 'collar' || (kind === 'scalp' && vi === 1); // 오른쪽·왼쪽이 있는 그림
+  const mirror = sided && o.side === 'L';
   const g = back + shoulders + zone + head + front;
-  const sideTxt = kind === 'collar' ? `<text class="side" x="${mirror ? 300 : 60}" y="164">${mirror ? '왼쪽' : '오른쪽'}</text>` : '';
+  const sideTxt = sided ? `<text class="side" x="${mirror ? 300 : 60}" y="164">${mirror ? '왼쪽' : '오른쪽'}</text>` : '';
   const lblTxt = lbl ? `<text class="vl" x="326" y="-14" text-anchor="end">${lbl}</text>` : '';
   return `<g${mirror ? ' transform="translate(360 0) scale(-1 1)"' : ''}>${g}</g>${sideTxt}${lblTxt}`;
 }
