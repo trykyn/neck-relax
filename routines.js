@@ -84,8 +84,8 @@ const POOL = [
     cues: [
       { f: 0, vert: 0, say: '턱끝을 살짝 당기고, 뒷목을 베개에 꾹 붙여요. 소리마다 반대쪽으로 천천히 돌리고, 돌린 쪽에서 꾹 누른 채 멈춰요.' },
       { f: 0.22, say: '어느 쪽이 더 딱딱한지 느껴 봐요. 아파도 숨은 참지 말고 길게 내쉬어요.' },
-      { f: 0.5, vert: 1, move: 5, say: '베개를 머리카락 경계로 손가락 두 마디 올려요. 턱끝을 살짝 당기고 뒤통수를 돌기에 꾹 붙여요.' },
-      { f: 0.62, say: '돌린 쪽에서 뒤통수를 돌기에 대고 살살 비벼요. 제일 시원한 점을 찾아서 거기서 숨을 내쉬어요.' },
+      { f: 0.5, fh: 0.35, vert: 1, move: 5, say: '베개를 머리카락 경계로 손가락 두 마디 올려요. 턱끝을 살짝 당기고 뒤통수를 돌기에 꾹 붙여요.' },
+      { f: 0.62, fh: 0.47, say: '돌린 쪽에서 뒤통수를 돌기에 대고 살살 비벼요. 제일 시원한 점을 찾아서 거기서 숨을 내쉬어요.' },
       { f: 0.86, say: '턱에 힘 빼고, 어깨도 바닥으로 툭 내려놔요.' },
     ],
   },
@@ -106,7 +106,7 @@ const POOL = [
     how: ['스틱은 몸과 직각, 목 아래', '머리 무게로만', '머리를 좌우로 천천히, 한쪽에 5초'],
     cues: [
       { f: 0, vert: 0, say: '머리를 천천히 좌우로 움직여요. 한쪽에 5초씩.' },
-      { f: 0.5, vert: 1, move: 5, say: '스틱을 조금 머리 쪽으로 올려요. 뒤통수 바로 아래에서 계속.' },
+      { f: 0.5, fh: 0.35, vert: 1, move: 5, say: '스틱을 조금 머리 쪽으로 올려요. 뒤통수 바로 아래에서 계속.' },
     ],
   },
   {
@@ -122,7 +122,7 @@ const POOL = [
     id: 'danaSpine', title: '다나손 척추 라인', tools: ['dana'], pose: 'lie', zone: 'spine', am: 200, pm: 360, min: 160, max: 480, order: { am: 20, pm: 30 }, march: true, roll: 5,
     setup: '다나손을 가로로, 두 돌기 사이에 목뼈가 오게 머리카락 경계(뒤통수 바로 밑)에 두고 누워요. 세면 다나손 위에 수건을 덮어요.',
     pos: [
-      { pt: 'hair', lbl: '머리카락 경계', say: '눈을 감아요. 머리카락 경계, 뒤통수 바로 밑이에요. 먼저 그냥 대고 숨만 쉬어요.' },
+      { pt: 'hair', area: 'head', lbl: '머리카락 경계', say: '눈을 감아요. 머리카락 경계, 뒤통수 바로 밑이에요. 먼저 그냥 대고 숨만 쉬어요.' },
       { pt: 0, lbl: '목뼈 1–2번', say: '다나손을 한 칸 아래, 목 맨 위로 옮겨요. 턱끝 살짝 당기고 먼저 숨만 쉬어요.' },
       { pt: 3, lbl: '목뼈 3–4번', say: '한 칸 아래 목 가운데로. 뒤통수가 바닥에서 뜨면 다나손 밑에 수건을 접어 높여요.' },
       { pt: 5, lbl: '목뼈 5–6번', say: '한 칸 더 아래로 옮겨요. 아까보다 목이 조금 풀렸을 거예요.' },
@@ -198,16 +198,28 @@ const POOL = [
 ];
 const STEPS = Object.fromEntries(POOL.map(s => [s.id, s]));
 
+// 오늘 더 풀 곳 (미리보기에서 고름). 고른 곳 단계는 기본 시간 x1.6, 나머지는 줄여서 같은 시간 안에.
+const AREAS = { head: '뒤통수', neck: '목', shoulder: '어깨' };
+const AREA_KEYS = Object.keys(AREAS);
+const STEP_AREAS = {
+  scalp: ['head'], waveC: ['neck', 'head'], stickC: ['neck', 'head'], towelC: ['neck', 'head'], danaSpine: ['neck', 'head'],
+  waveHold: ['neck'], dokeNeck: ['neck'],
+  danaCollar: ['shoulder'], dokeBack: ['shoulder'], stickBack: ['shoulder'], waveBack: ['shoulder'], waveArm: ['shoulder'], stickArm: ['shoulder'],
+};
+POOL.forEach(s => { s.areas = STEP_AREAS[s.id] || STEP_AREAS[s.id.replace(/(Dana|Doke|Hand)$/, '')] || []; });
+const focusOn = (focus, a) => { const F = new Set(focus || []); return F.size > 0 && F.size < AREA_KEYS.length && F.has(a); };
+const isFocus = (s, focus) => s.areas.some(a => focusOn(focus, a));
+
 const ROUTINES = {
   am: { name: '아침', mins: 10, note: '가볍게 깨우기 · 압은 약하게' },
   pm: { name: '저녁', mins: 20, note: '깊게 풀기 · 자기 전에' },
 };
 
-// 가진 도구로 루틴 짜기 → [{ id, dur }]
-function buildRoutine(r, have) {
+// 가진 도구(+ 오늘 더 풀 곳)로 루틴 짜기 → [{ id, dur, up(더 풀 곳이라 늘림) }]
+function buildRoutine(r, have, focus = []) {
   const H = new Set(have), target = ROUTINES[r].mins * 60;
   const ok = s => s[r] > 0 && s.tools.every(t => H.has(t)) && !(s.not || []).some(t => H.has(t)) && !(r === 'am' && (s.notAm || []).some(t => H.has(t)));
-  const list = POOL.filter(ok).sort((a, b) => a.order[r] - b.order[r]).map(s => ({ id: s.id, dur: s[r] }));
+  const list = POOL.filter(ok).sort((a, b) => a.order[r] - b.order[r]).map(s => ({ id: s.id, dur: Math.round(s[r] * (isFocus(s, focus) ? 1.6 : 1)), up: isFocus(s, focus) }));
   // 목표 시간에 맞게 늘이거나 줄임 (단계마다 min~max 안에서, 10초 단위)
   const lim = id => [STEPS[id].min || 20, STEPS[id].max || 600];
   const sum = () => list.reduce((a, x) => a + x.dur, 0);
@@ -215,9 +227,10 @@ function buildRoutine(r, have) {
   for (const x of list) { const [lo, hi] = lim(x.id); x.dur = Math.min(hi, Math.max(lo, Math.round(x.dur * f / 10) * 10)); }
   for (let guard = 0; guard < 200 && sum() !== target; guard++) {
     const diff = target - sum(), step = Math.sign(diff) * Math.min(10, Math.abs(diff));
-    // 마무리부터, 그다음 긴 단계부터
+    // 늘릴 땐 더 풀 곳 → 마무리 → 긴 단계, 줄일 땐 마무리 → 긴 단계 (더 풀 곳은 마지막)
+    const pri = x => (x.up ? (step > 0 ? 2 : -2) : 0) + (STEPS[x.id].end ? 1 : 0);
     const cand = list.filter(x => { const [lo, hi] = lim(x.id); return step > 0 ? x.dur + step <= hi : x.dur + step >= lo; })
-      .sort((a, b) => (STEPS[b.id].end ? 1 : 0) - (STEPS[a.id].end ? 1 : 0) || b.dur - a.dur);
+      .sort((a, b) => pri(b) - pri(a) || b.dur - a.dur);
     if (!cand.length) break;
     cand[0].dur += step;
   }
@@ -225,11 +238,17 @@ function buildRoutine(r, have) {
 }
 
 // 단계 안 안내 (초 단위로 바꿈). 척추 라인은 자리(pos)마다 칸을 나눠 자동으로 (칸 안 marchCues 포함), 옮기는 동안 5초 멈춤.
-function stepCues(step, dur) {
+// 오늘 더 풀 곳이 뒤통수면: 척추 라인의 머리카락 경계 칸을 두 배로, 베개·스틱은 뒤통수 밑으로 더 일찍 (fh).
+function stepCues(step, dur, focus = []) {
+  const head = focusOn(focus, 'head');
   if (step.march) {
-    const seg = dur / step.pos.length;
-    return step.pos.flatMap((p, i) => [{ t: Math.round(i * seg), say: p.say, vert: i, move: i ? 5 : 0 },
-      ...(step.marchCues || []).map(c => ({ t: Math.round((i + c.f) * seg), say: c.say }))]);
+    const w = step.pos.map(p => p.area && focusOn(focus, p.area) ? 2 : 1), all = w.reduce((a, b) => a + b, 0);
+    let at = 0;
+    return step.pos.flatMap((p, i) => {
+      const seg = dur * w[i] / all, t0 = at; at += seg;
+      return [{ t: Math.round(t0), say: p.say, vert: i, move: i ? 5 : 0 },
+        ...(step.marchCues || []).map(c => ({ t: Math.round(t0 + c.f * seg), say: c.say }))];
+    });
   }
-  return step.cues.map(c => ({ ...c, t: Math.round(c.f * dur) }));
+  return step.cues.map(c => ({ ...c, t: Math.round((head && c.fh != null ? c.fh : c.f) * dur) }));
 }

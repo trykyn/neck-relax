@@ -164,6 +164,7 @@ h2.pt { font-size: 28px; margin: 6px 0 2px; letter-spacing: -.02em; }
 .coin-got span { color: var(--mute); font-size: 14px; }
 .pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 12px; }
 .chip { border: 1.4px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 15px; color: var(--mute); background: transparent; }
+.s .du.up { color: var(--ac); font-weight: 650; }
 .chip.on { border-color: var(--ac); color: var(--ac); background: var(--ac-soft); font-weight: 600; }
 .chip.on::before { content: ''; display: inline-block; width: 8px; height: 5px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-3px) rotate(-45deg); margin-right: 7px; }
 .player .ready { display: none; text-align: center; }
@@ -309,11 +310,13 @@ if (!Array.isArray(S.tools)) S.tools = ['wave', 'stick', 'dana', 'doke'];
 const ZONE = { scalp: '정수리 · 옆머리 · 뒤통수', collar: '쇄골 아래 · 목 옆', nape: '목 뒤 · 어깨 위', neck: '목 뒤 · 뒤통수 아래', spine: '머리카락 경계 → 목뼈 7번', back: '등 위쪽 · 날개뼈 사이', armpit: '겨드랑이 · 옆 가슴', none: '온몸' };
 const toolLabel = (s) => s.tools.length ? s.tools.map(t => TOOLS[t]).join(' + ') : (s.towel ? '수건' : '도구 없이');
 const keyOf = (s) => s.setupKey || s.id;
+// 오늘 더 풀 곳 (그날만 기억)
+const focusToday = () => S.focus && S.focus.d === dkey() ? S.focus.z : [];
 
 // ---------- 미리보기 (오늘 쓸 도구 고르기) ----------
 function preview(r) {
   const R = ROUTINES[r];
-  const list = buildRoutine(r, S.tools), total = list.reduce((a, x) => a + x.dur, 0);
+  const fz = focusToday(), list = buildRoutine(r, S.tools, fz), total = list.reduce((a, x) => a + x.dur, 0);
   const sets = list.filter((x, k) => k === 0 || keyOf(STEPS[x.id]) !== keyOf(STEPS[list[k - 1].id])).length;
   app.innerHTML = `<div class="wrap">
     <button class="back" id="bk"><i></i>처음으로</button>
@@ -322,8 +325,11 @@ function preview(r) {
     <div class="sec" style="margin-top:6px">오늘 쓸 도구</div>
     <div class="pick">${TOOL_KEYS.map(t => `<button class="chip${S.tools.includes(t) ? ' on' : ''}" data-t="${t}" aria-pressed="${S.tools.includes(t)}">${TOOLS[t]}</button>`).join('')}</div>
     <p class="note">${total < R.mins * 60 ? `이 도구로는 ${mmss(total)}이에요. 도구를 더 고르면 ${R.mins}분을 채워요.` : `고른 도구로 ${R.mins}분을 짰어요. 수건 한 장도 곁에 두세요.`}</p>
+    <div class="sec">오늘 더 풀 곳</div>
+    <div class="pick">${AREA_KEYS.map(a => `<button class="chip${fz.includes(a) ? ' on' : ''}" data-a="${a}" aria-pressed="${fz.includes(a)}">${AREAS[a]}</button>`).join('')}</div>
+    <p class="note">${!fz.length ? '고르면 같은 시간 안에서 그곳에 시간을 더 줘요.' : fz.length === AREA_KEYS.length ? '셋 다 고르면 평소와 같아요.' : '고른 곳 단계를 늘리고 나머지를 조금 줄였어요. 오늘 하루만 기억해요.'}</p>
     ${r === 'pm' && S.tools.includes('doke') ? '<p class="note">도깨비손을 끓는 물에 1분 (또는 물을 살짝 뿌려 전자레인지에 1분) 데워두면 따뜻하게 풀려요. 쓰기 전에 손목 안쪽에 대 보세요.</p>' : ''}
-    <div class="steps">${list.map(x => { const s = STEPS[x.id]; return `<div class="s"><div><b>${s.title}</b><small>${toolLabel(s)} · ${ZONE[s.zone]}</small></div><span class="du num">${mmss(x.dur)}</span></div>`; }).join('')}</div>
+    <div class="steps">${list.map(x => { const s = STEPS[x.id]; return `<div class="s"><div><b>${s.title}</b><small>${toolLabel(s)} · ${ZONE[s.zone]}</small></div><span class="du num${x.up ? ' up' : ''}">${mmss(x.dur)}</span></div>`; }).join('')}</div>
     <p class="note" style="margin-top:12px">도구를 놓는 동안(${sets}번)은 시간이 멈춰 있어요. 준비되면 '시작'을 누르세요.</p>
     <button class="primary" id="go">시작하기</button>
   </div>`;
@@ -331,6 +337,11 @@ function preview(r) {
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
     const t = b.dataset.t;
     S.tools = S.tools.includes(t) ? S.tools.filter(x => x !== t) : TOOL_KEYS.filter(x => x === t || S.tools.includes(x));
+    save(); const y = scrollY; preview(r); scrollTo(0, y);
+  });
+  app.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    const a = b.dataset.a, z = focusToday();
+    S.focus = { d: dkey(), z: z.includes(a) ? z.filter(x => x !== a) : AREA_KEYS.filter(x => x === a || z.includes(x)) };
     save(); const y = scrollY; preview(r); scrollTo(0, y);
   });
   $('#go').onclick = () => { audio(); if (S.set.voice && 'speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } rate(r, 'before'); };
@@ -362,8 +373,8 @@ function stopPlayer() {
   keepAwake(false);
 }
 function play(r, before) {
-  const list = buildRoutine(r, S.tools), ids = list.map(x => x.id);
-  P = { r, ids, have: S.tools.slice(), base: list.map(x => x.dur), durs: list.map(x => x.dur), i: 0, el: 0, played: ids.map(() => 0), paused: false, hold: 0, last: performance.now(), fired: new Set(), before, rollSide: -1 };
+  const focus = focusToday(), list = buildRoutine(r, S.tools, focus), ids = list.map(x => x.id);
+  P = { r, ids, focus, have: S.tools.slice(), base: list.map(x => x.dur), durs: list.map(x => x.dur), i: 0, el: 0, played: ids.map(() => 0), paused: false, hold: 0, last: performance.now(), fired: new Set(), before, rollSide: -1 };
   app.innerHTML = `<div class="player" id="pl">
     <div class="bar">${list.map((x, k) => `<i style="flex:${x.dur}"><b id="b${k}" style="width:0"></b></i>`).join('')}</div>
     <div class="meta"><span id="cnt" class="num"></span><button class="x" id="quit">그만하기</button></div>
@@ -411,7 +422,7 @@ function goStep(i, back) {
   if (i >= P.ids.length) return finish();
   const step = STEPS[P.ids[i]], prev = i > 0 ? STEPS[P.ids[i - 1]] : null;
   P.i = i; P.el = 0; P.hold = 0; P.fired = new Set(); P.rollSide = -1; P.vert = 0; P.paused = false;
-  P.side = (stepCues(step, P.durs[i]).find(c => c.side) || {}).side || 'R';
+  P.side = (stepCues(step, P.durs[i], P.focus).find(c => c.side) || {}).side || 'R';
   const needSetup = !prev || keyOf(step) !== keyOf(prev) || back;
   if (needSetup && step.setup) {
     P.mode = 'setup';
@@ -428,7 +439,7 @@ function startRun() {
   render(true);
   drawPP();
 }
-function curCues() { return stepCues(STEPS[P.ids[P.i]], P.durs[P.i]); }
+function curCues() { return stepCues(STEPS[P.ids[P.i]], P.durs[P.i], P.focus); }
 function tick() {
   if (!P) return;
   const now = performance.now(), dt = Math.min(1, (now - P.last) / 1000); P.last = now;
